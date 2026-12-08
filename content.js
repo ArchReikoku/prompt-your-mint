@@ -2,7 +2,7 @@
 
 // Walk the DOM and produce text that respects block-element line breaks
 function domToText(node) {
-  const BLOCK = new Set(['P', 'DIV', 'BR', 'LI', 'H1', 'H2', 'H3', 'H4', 'TR', 'TD']);
+  const BLOCK = new Set(['P', 'DIV', 'BR', 'LI', 'H1', 'H2', 'H3', 'H4']);
   let out = '';
 
   function walk(n) {
@@ -10,6 +10,15 @@ function domToText(node) {
     if (n.nodeType !== Node.ELEMENT_NODE) return;
     const tag = n.tagName;
     if (tag === 'BR') { out += '\n'; return; }
+    // Table rows → one line, non-empty cells joined with " | "
+    if (tag === 'TR') {
+      const cells = Array.from(n.children)
+        .filter(c => c.tagName === 'TD' || c.tagName === 'TH')
+        .map(c => domToText(c).replace(/\s+/g, ' ').trim())
+        .filter(t => t.length > 0);
+      if (cells.length) out += '\n' + cells.join(' | ') + '\n';
+      return;
+    }
     if (BLOCK.has(tag)) out += '\n';
     for (const child of n.childNodes) walk(child);
     if (BLOCK.has(tag)) out += '\n';
@@ -83,8 +92,20 @@ function parseJSXGraphSrcdoc(encoded) {
   return out;
 }
 
+// Unrendered MathJax delimiters \( … \) / \[ … \] → $ … $ / $$ … $$
+function normalizeLatex(text) {
+  return text
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => `$${m.trim()}$`)
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `$$${m.trim()}$$`);
+}
+
 function extractExercise() {
-  const all = Array.from(document.querySelectorAll('.filter_mathjaxloader_equation'));
+  // Only look inside the question text — sidebar blocks (e.g. "Hinweise" with the
+  // input-syntax table) also use the MathJax filter and must not be picked up.
+  const scopes = Array.from(document.querySelectorAll('.que .formulation'));
+  const all = scopes.length
+    ? scopes.flatMap(s => Array.from(s.querySelectorAll('.filter_mathjaxloader_equation')))
+    : Array.from(document.querySelectorAll('.filter_mathjaxloader_equation'));
   if (!all.length) return null;
 
   // Only outermost containers — radio-option math lives in nested ones
@@ -169,7 +190,26 @@ function extractExercise() {
       ));
     });
 
-    // 6. Radio/checkbox options → remove wrapper row, collect option text
+    // 6a. Radio groups placed inside a table cell are part of a formula row
+    //     (e.g. "H0: [μ|σ²|…] [≤|≥|…] [μ0|…] mit … = ___") → render inline in place
+    const inlineGroups = new Map();
+    clone.querySelectorAll('td input[type="radio"]').forEach(input => {
+      const key = input.name || input.id;
+      if (!inlineGroups.has(key)) inlineGroups.set(key, []);
+      inlineGroups.get(key).push(input);
+    });
+    inlineGroups.forEach(inputs => {
+      const opts = inputs.map(input => {
+        const label = input.nextElementSibling?.tagName === 'LABEL'
+          ? input.nextElementSibling
+          : input.closest('label') || input.parentElement;
+        return label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
+      }).filter(t => t);
+      const holder = inputs[0].closest('.answer') || inputs[0].closest('td');
+      holder.replaceWith(document.createTextNode(` [Auswahl: ${opts.join(' | ')}] `));
+    });
+
+    // 6b. Remaining radio/checkbox options → remove wrapper row, collect option text
     const radioOptions = [];
     clone.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
       const label = input.nextElementSibling?.tagName === 'LABEL'
@@ -185,7 +225,7 @@ function extractExercise() {
     // 7. Select dropdowns → inline marker
     clone.querySelectorAll('select').forEach(sel => {
       const opts = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
-      sel.replaceWith(document.createTextNode(`[Auswahl: ${opts.join(' | ')}]`));
+      sel.replaceWith(document.createTextNode(` [Auswahl: ${opts.join(' | ')}] `));
     });
 
     // 8. Remaining scalar text inputs → placeholder
@@ -194,15 +234,16 @@ function extractExercise() {
     });
 
     // 9. Walk DOM → text with proper line breaks
-    let rawText = domToText(clone)
+    let rawText = normalizeLatex(domToText(clone))
       .replace(/[ \t]+/g, ' ')
       .replace(/\n[ \t]+/g, '\n')
       .replace(/\n{3,}/g, '\n\n')
+      .replace(/\] ([,.;:])/g, ']$1')
       .trim();
 
     // 10. Append radio options
     if (radioOptions.length) {
-      rawText += '\n\n[Auswahloptionen]\n' + radioOptions.map(t => `- ${t}`).join('\n');
+      rawText += '\n\n[Auswahloptionen]\n' + radioOptions.map(t => `- ${normalizeLatex(t)}`).join('\n');
     }
 
     // 11. Split exercise body vs "what is asked"
@@ -210,13 +251,14 @@ function extractExercise() {
     const askedKeywords = [
       'berechnen', 'bestimmen', 'geben sie an', 'geben sie', 'ermitteln',
       'zeigen sie', 'lösen', 'stellen sie', 'gib an', 'schreiben sie',
-      'falls die vektoren', 'falls die'
+      'falls die vektoren', 'falls die', 'interpretieren sie'
     ];
 
     let exerciseLines = [], askedLines = [], inAsked = false;
     lines.forEach(line => {
       const lower = line.toLowerCase();
-      if (!inAsked && askedKeywords.some(k => lower.includes(k))) inAsked = true;
+      // A line ending in "?" (e.g. "Welche Art von Test …?") also starts the questions
+      if (!inAsked && (askedKeywords.some(k => lower.includes(k)) || /\?\s*$/.test(line))) inAsked = true;
       (inAsked ? askedLines : exerciseLines).push(line);
     });
 
@@ -239,8 +281,16 @@ function extractMeta() {
   return { course, qno };
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg.action === 'extract') {
-    sendResponse({ data: extractExercise(), meta: extractMeta() });
-  }
-});
+// Guard: the popup may inject this script again if it was not loaded in the tab
+if (!window.__pymListener) {
+  window.__pymListener = true;
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg.action === 'extract') {
+      try {
+        sendResponse({ data: extractExercise(), meta: extractMeta() });
+      } catch (e) {
+        sendResponse({ data: null, meta: null, error: String(e && e.stack || e) });
+      }
+    }
+  });
+}

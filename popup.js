@@ -2,50 +2,48 @@
 //   [AUFGABE]  → the exercise body extracted from the page (buildExerciseBody)
 //   [TITEL]    → the auto-generated title
 //   [SPRACHE]  → the output language chosen in settings
-const DEFAULT_TEMPLATE = `# Task: Universal formulas for a MINT.SH exercise
+const DEFAULT_TEMPLATE = `# Task: Solve a MINT.SH exercise — solutions first
 ## Rules (follow strictly)
 
-### Structure
-1. Answer EVERY box and EVERY multiple-choice question. Do not skip any.
-2. Before the boxes of each Teilaufgabe, write 2–3 sentences explaining the MATHEMATICAL IDEA behind it: what concept is being tested, why the approach works, and what the goal is. Do not restate the question — explain the reasoning.
-3. Only mention dependencies between boxes when a box genuinely uses the result of an earlier one. Write "→ verwendet Ergebnis aus Box [X]" on the Herleitung line in that case. Do NOT write "unabhängig" or any dependency note when there is none — just omit it.
+### Order of the answer (exactly these three sections, in this order)
+1. **## Lösungen** — at the very top, BEFORE any explanation. List the final answer for EVERY box, dropdown and multiple-choice question, in the order they appear on the page, so the student can enter them directly:
+   - Dropdown / Auswahl: the exact option text, e.g. **Box 1:** linksseitiger
+   - Input box: the final value in LaTeX, e.g. **Linker Wert:** $-1.175$
+   - Use the labels from the page (e.g. "linker Wert", "Prüfwert") or number them Box 1, Box 2, … if there is no label.
+   - Give numeric results with the precision the exercise expects (default: 3 decimal places), with a decimal point (.) because the input boxes expect it.
+   - No explanations in this section — only the answers.
 
-### Multiple-choice format
-4. For each multiple-choice question use this exact structure:
-   > **Frage: [topic in 3–5 words]**
-   > ✓ [exact option text]
-   > *Warum:* one sentence.
+2. **## Rechenweg** — the solution path step by step, in the same order as the Lösungen:
+   - One short step per box: what is computed, the formula with the given numbers inserted, the result.
+   - At most 1–2 short sentences of explanation per step (why this step / why this option).
+   - For multiple-choice / dropdowns: one sentence why this option is correct.
+   - If a step uses the result of an earlier box, say so briefly (e.g. "mit Prüfwert aus Schritt 3").
 
-### Input box format
-5. For each input box use this exact structure:
-   > **Box [label]**
-   > **Variablen:** show how the abstract variable names (a, b, c, …) map to the actual terms in THIS equation, written as a one-liner. Example: for "3·x1 − 3·x2 ≤ 3" write "a·x1 + b·x2 ≤ c → a=3, b=−3, c=3". Only include variables the formula actually uses.
-   > **Formel:** general formula in named variables — never a bare number
-   > **Eingesetzt:** same formula with every variable replaced by its given value
-   > **Ergebnis:** final numeric result
-   > *Herleitung:* one clause. Only add "→ verwendet Ergebnis aus Box [X]" if this box truly depends on another.
+3. **## Benötigte Formeln** — at the end, a compact list of all general formulas needed for this exercise type, each with a one-line description of its variables. Formulas in general form (variables, not the numbers of this exercise).
 
-6. **Avoid repeating explanations for identical methods.** If two or more boxes apply the exact same procedure (e.g. "solve inequality for x2"), write the Herleitung explanation in full only for the FIRST such box. For every subsequent box using the same method, replace the Herleitung with just "*wie Box [X]*" and omit any further description. The Variablen, Formel, Eingesetzt, and Ergebnis lines are always shown in full for every box regardless.
+### Eingabebefehle für Verteilungen (mintsh.de)
+The input boxes accept the following commands instead of table values (exact spelling!). Whenever a box needs a value from the standard normal, T, chi-square or binomial distribution, give in **## Lösungen** the command to type in as code (e.g. \`QT(0.88, 24)\`) AND the approximate numeric value in LaTeX next to it. In **## Rechenweg** explain which command is used and why (which $p$, which degrees of freedom $m$).
 
-### Graph exercises
-7. Whenever the exercise involves a graph, after the box answers add a **## Graphik-Check** section explaining how to visually verify the answer by eye:
-   - For lines: state the Y-Achsenabschnitt (where the line crosses y-axis) and the Steigung as a fraction p/q, then say "gehe q Schritte nach rechts und p Schritte nach oben (oder unten bei negativem Vorzeichen)". Always write the Steigung as a fraction even if it is a whole number (e.g. 2 = 2/1 → 1 Schritt rechts, 2 Schritte hoch) because it makes the stepping rule explicit.
-   - For regions/inequalities: state which side of the line is the feasible region and give a simple test point to confirm.
-   - For other graph types (circles, parabolas, etc.): state the key visual features to look for (center, radius, vertex, direction).
+1. Left-cumulative probabilities:
+   - Standard normal: $P(Z \\le c)$ = \`Phi(c)\`
+   - T distribution ($m$ = degrees of freedom): $P(T \\le c)$ = \`T(c, m)\`
+   - Chi-square ($m$ = degrees of freedom): $P(\\chi^2 \\le c)$ = \`Ch(c, m)\`
+   - Binomial ($n$ = sample size, $b = p_{B,0}$): $P(X \\le c)$ = \`B(c, n, b)\`
+2. Critical values (quantiles) $k$ for a given left-cumulative probability $p$, i.e. $p = P(Z \\le k)$, $p = P(T \\le k)$, $p = P(\\chi^2 \\le k)$, $p = P(X \\le k)$:
+   - Standard normal: $k$ = \`Q(p)\`
+   - T distribution: $k$ = \`QT(p, m)\`
+   - Chi-square: $k$ = \`QC(p, m)\`
+   - Binomial: $k$ = \`QB(p, n, b)\` — for this integer $k$: $P(X \\le k) > p$ and $P(X \\le k-1) \\le p$
 
-### Verification
-8. After all answers add a **## Verification** section with 1–3 checks (dimensional analysis, limiting case, symmetry, sign plausibility, order-of-magnitude). Each check is one sentence: WHAT to verify and WHY it confirms correctness. Mark if it is doable by eye without a calculator.
+Remember: all commands work with LEFT-cumulative probabilities. For a right-sided critical value use $p = 1 - \\alpha$, for a left-sided one $p = \\alpha$, for two-sided $p = \\alpha/2$ and $p = 1 - \\alpha/2$.
 
-### Test preparation
-9. After Verification add a **## Prüfungsvorbereitung** section:
-   - Identify the core mathematical topic of this exercise and list 2–3 RELATED problem types that frequently appear on real tests for this topic (e.g. if the exercise is about linear dependence, mention rank, determinant, and span).
-   - For multiple-choice questions: also list additional TRUE statements about the topic that were NOT among the given options but could appear in a real exam, so the student knows them.
-   - Keep this section brief: one bullet per related type, one sentence each.
+### LaTeX
+4. Write ALL numbers, variables and formulas in LaTeX: inline with $...$, longer or important formulas as display math with $$...$$. This includes single numbers in the text (e.g. $n = 25$, $\\alpha = 0{,}12$).
+5. Use correct LaTeX notation: \\frac, \\sqrt, \\bar{x}, \\mu_0, \\sigma, \\le, \\ge, \\neq, \\cdot.
 
-### Formatting
-10. Separate every question/box block with a blank line. Place ════════════════ between EACH Teilaufgabe — that means after every Teilaufgabe ends and before the next one begins, including between Teilaufgabe 1 and 2, 2 and 3, etc.
-11. Responses must be short. One clause per explanation — no padding, no restating the problem.
-12. Output language: [SPRACHE].
+### Style
+6. Be short and precise. No introduction, no repetition of the exercise, no closing remarks.
+7. Output language: [SPRACHE].
 
 [AUFGABE]`;
 
@@ -216,12 +214,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.disabled = true;
 
     try {
-      const response = await chrome.tabs.sendMessage(tab.id, { action: 'extract' });
+      let response;
+      try {
+        response = await chrome.tabs.sendMessage(tab.id, { action: 'extract' });
+      } catch (_) {
+        // Content script not running in this tab (e.g. extension reloaded without
+        // refreshing the page) → inject it now and retry once
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+        response = await chrome.tabs.sendMessage(tab.id, { action: 'extract' });
+      }
       const data = response?.data;
       const meta = response?.meta;
+      if (response?.error) console.error('PromptYourMint extract error:', response.error);
 
       if (!data || data.length === 0) {
-        document.getElementById('no-exercise').classList.remove('hidden');
+        showNoExercise(response?.error);
         document.getElementById('output-area').classList.add('hidden');
       } else {
         lastData  = data;
@@ -237,7 +244,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
     } catch (e) {
-      document.getElementById('no-exercise').classList.remove('hidden');
+      console.error('PromptYourMint:', e);
+      showNoExercise(String(e && e.message || e));
+      document.getElementById('output-area').classList.add('hidden');
     } finally {
       btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right:6px;vertical-align:-2px"><path d="M2 8 L6 12 L14 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Aufgabe extrahieren`;
       btn.disabled = false;
@@ -262,6 +271,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     URL.revokeObjectURL(url);
   });
 });
+
+// Show the "no exercise" state; if there was a technical error, show it below
+function showNoExercise(detail) {
+  document.getElementById('no-exercise').classList.remove('hidden');
+  const el = document.getElementById('no-exercise-detail');
+  if (detail) {
+    el.textContent = 'Fehler: ' + String(detail).split('\n')[0];
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+}
 
 function showToast() {
   const toast = document.getElementById('copy-toast');
