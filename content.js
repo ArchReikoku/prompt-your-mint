@@ -96,8 +96,8 @@ function parseJSXGraphSrcdoc(encoded) {
 // Unrendered MathJax delimiters \( … \) / \[ … \] → $ … $ / $$ … $$
 function normalizeLatex(text) {
   return text
-    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => `$${m.trim()}$`)
-    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `$$${m.trim()}$$`);
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => `$${m.replace(/\s+/g, ' ').trim()}$`)
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `$$${m.replace(/\s+/g, ' ').trim()}$$`);
 }
 
 // Text of the label that belongs to a radio/checkbox input (inside `root`)
@@ -133,29 +133,98 @@ function numberBoxes(root) {
   });
 }
 
-// Turn one question (.formulation, or a MathJax container on non-quiz pages)
-// into { exercise, asked }
-function extractQuestion(root) {
-  const clone = root.cloneNode(true);
-
-  // 1. Math → raw LaTeX: .nolink spans and any remaining MathJax <script>
+// Steps shared by question text and feedback (in place, on a clone):
+// math → raw LaTeX, then strip MathJax rendering, screen-reader text and buttons
+function cleanMathAndNoise(clone) {
+  const tex = s => s.replace(/\s+/g, ' ').trim();
   clone.querySelectorAll('.nolink').forEach(nl => {
     const script = nl.querySelector('script[type^="math/tex"]');
     nl.replaceWith(document.createTextNode(
-      script ? `$${script.textContent.trim()}$` : nl.textContent
+      script ? `$${tex(script.textContent)}$` : nl.textContent
     ));
   });
   clone.querySelectorAll('script[type^="math/tex"]').forEach(s => {
     const d = /mode=display/.test(s.type) ? '$$' : '$';
-    s.replaceWith(document.createTextNode(`${d}${s.textContent.trim()}${d}`));
+    s.replaceWith(document.createTextNode(`${d}${tex(s.textContent)}${d}`));
   });
-
-  // 2. Strip MathJax rendering, feedback, screen-reader-only text and buttons
   clone.querySelectorAll([
     '.MathJax_Preview', '.MathJax', '.MathJax_Display', '.MJX_Assistive_MathML',
     '.stackinputfeedback', '.validationerror', '.accesshide', '.sr-only',
-    '.im-controls', 'input[type="hidden"]', 'script', 'style', 'button'
+    '.im-controls', 'input[type="hidden"]', 'input[type="submit"]',
+    'script', 'style', 'button'
   ].join(',')).forEach(el => el.remove());
+}
+
+// DOM → tidy text (line breaks kept, LaTeX normalized)
+function tidyText(node) {
+  return normalizeLatex(domToText(node))
+    .replace(/[^\S\n]+/g, ' ')          // incl. &nbsp;
+    .replace(/\n /g, '\n')
+    .replace(/ \n/g, '\n')
+    .replace(/\] ([,.;:])/g, ']$1')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
+}
+
+// Plain text of a feedback element (Musterlösung, Rückmeldung, …)
+function feedbackText(el) {
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  cleanMathAndNoise(clone);
+  return tidyText(clone);
+}
+
+// ✓ / ◐ / ✗ from Moodle's correctness classes inside (or on) an element
+function correctnessMark(el) {
+  if (el.querySelector('.incorrect') || el.classList.contains('incorrect')) return '✗';
+  if (el.querySelector('.partiallycorrect') || el.classList.contains('partiallycorrect')) return '◐';
+  if (el.querySelector('.correct') || el.classList.contains('correct')) return '✓';
+  return '';
+}
+
+// STACK feedback per answer ("potential response tree", .stackprtfeedback-prtXYZ)
+// → Map(box number → "✓ Richtig. …"). PRT and input names usually share their
+// suffix (prt1bed ↔ ans1bed, prtkl ↔ anskl); a looser match catches typos such
+// as pr1tseite ↔ ans1seite. Unmatched feedback is returned separately.
+function mapStackFeedback(clone) {
+  const inputs = Array.from(clone.querySelectorAll('[data-pym-box]'))
+    .map(el => ({ box: el.dataset.pymBox, suffix: ((el.name || '').match(/_ans(\w+?)(?:_sub_.*|_\d+)?$/) || [])[1] }))
+    .filter(i => i.suffix);
+  const split = s => ({ digits: s.replace(/\D/g, ''), letters: s.replace(/[^a-z]/gi, '') });
+
+  const prts = Array.from(clone.querySelectorAll('.stackprtfeedback')).map(el => {
+    const cls = Array.from(el.classList).find(c => c.startsWith('stackprtfeedback-')) || '';
+    const suffix = cls.replace(/^stackprtfeedback-pr(t)?/, '');
+    const text = `${correctnessMark(el)} ${feedbackText(el)}`.trim();
+    return { el, suffix, text, box: null };
+  });
+
+  const taken = new Set();
+  const assign = (match) => prts.forEach(p => {
+    if (p.box) return;
+    const hit = inputs.find(i => !taken.has(i.box) && match(p.suffix, i.suffix));
+    if (hit) { p.box = hit.box; taken.add(hit.box); }
+  });
+  assign((p, i) => p === i);
+  assign((p, i) => {
+    const a = split(p), b = split(i);
+    return a.digits === b.digits && b.letters.length > 2 && a.letters.endsWith(b.letters);
+  });
+
+  const byBox = new Map();
+  prts.forEach(p => { if (p.box) byBox.set(p.box, p.text); });
+  const unmatched = prts.filter(p => !p.box);
+  return { byBox, prts, unmatched };
+}
+
+// Turn one question (.formulation, or a MathJax container on non-quiz pages)
+// into { exercise, asked }. opts.feedback: attach the feedback Moodle shows
+// after "Prüfen" to the boxes (otherwise it is removed).
+function extractQuestion(root, opts = {}) {
+  const clone = root.cloneNode(true);
+
+  // 1.–2. Math → LaTeX, strip MathJax rendering / screen-reader text / buttons
+  cleanMathAndNoise(clone);
 
   // 3. JSXGraph interactive iframes → structured description parsed from srcdoc JS
   clone.querySelectorAll('div[id^="stack-iframe-holder"]').forEach(holder => {
@@ -203,6 +272,25 @@ function extractQuestion(root) {
   // 5. Give every remaining answer box its number ([Box N …])
   numberBoxes(clone);
 
+  // 5b. Feedback after "Prüfen": attach to its box (feedback mode) or drop it.
+  //     Moodle also marks options/fields with correct / incorrect classes.
+  const fb = opts.feedback ? mapStackFeedback(clone) : { byBox: new Map(), prts: [], unmatched: [] };
+  const fbNote = box => (fb.byBox.has(box) ? ` → ${fb.byBox.get(box)}` : '');
+  if (opts.feedback) {
+    fb.prts.forEach(p => {
+      if (p.box) p.el.remove();
+      else p.el.replaceWith(document.createTextNode(` [Rückmeldung: ${p.text}] `));
+    });
+  } else {
+    clone.querySelectorAll('.stackprtfeedback, .specificfeedback').forEach(el => el.remove());
+  }
+  // Mark of a single option / field from Moodle's classes (feedback mode only)
+  const optionMark = input => {
+    if (!opts.feedback) return '';
+    const holder = input.closest('.correct, .incorrect, .partiallycorrect');
+    return holder ? correctnessMark(holder) : '';
+  };
+
   // Answers the student already entered (the clone keeps values / selections)
   const filled = v => (v ?? '').replace(/\s+/g, ' ').trim();
 
@@ -221,7 +309,7 @@ function extractQuestion(root) {
       `Zeile ${r + 1}: ` + row.map(i => filled(i.value) || '___').join('  ')).join('\n');
     const target = table.closest('.matrixnobrackets') || table;
     target.replaceWith(document.createTextNode(
-      `\n[Box ${box} – Matrix ${grid.length}×${cols}${state}]\n${rows}\n`
+      `\n[Box ${box} – Matrix ${grid.length}×${cols}${state}${fbNote(box)}]\n${rows}\n`
     ));
   });
 
@@ -235,23 +323,23 @@ function extractQuestion(root) {
     groups.get(box).push(input);
   });
   groups.forEach((inputs, box) => {
-    const opts = inputs
-      .map(i => ({ text: normalizeLatex(optionLabel(i, clone)), chosen: i.checked }))
+    const options = inputs
+      .map(i => ({ text: normalizeLatex(optionLabel(i, clone)), chosen: i.checked, mark: optionMark(i) }))
       .filter(o => o.text);
-    const chosen = opts.filter(o => o.chosen).map(o => o.text);
+    const chosen = options.filter(o => o.chosen).map(o => o.text);
     const multi = inputs[0].type === 'checkbox';
     const holder = inputs[0].closest('.answer');
     const holderOk = holder && inputs.every(i => holder.contains(i));
 
     if (inputs[0].closest('td')) {
       const sel = chosen.length ? ` (gewählt: ${chosen.join(', ')})` : '';
-      const text = ` [Box ${box} – Auswahl: ${opts.map(o => o.text).join(' | ')}${sel}] `;
+      const text = ` [Box ${box} – Auswahl: ${options.map(o => o.text).join(' | ')}${sel}${fbNote(box)}] `;
       (holderOk ? holder : inputs[0].closest('td')).replaceWith(document.createTextNode(text));
       return;
     }
     const kind = multi ? 'Mehrfachauswahl, alle richtigen ankreuzen' : 'Einfachauswahl';
-    const text = `\n[Box ${box} – ${kind}]\n`
-      + opts.map(o => `- ${o.text}${o.chosen ? ' ← gewählt' : ''}`).join('\n') + '\n';
+    const text = `\n[Box ${box} – ${kind}${fbNote(box)}]\n`
+      + options.map(o => `- ${o.text}${o.chosen ? ' ← gewählt' : ''}${o.mark ? ' ' + o.mark : ''}`).join('\n') + '\n';
     if (holderOk) { holder.replaceWith(document.createTextNode(text)); return; }
     inputs.forEach((input, i) => {
       const wrapper = input.parentElement && input.parentElement !== clone ? input.parentElement : input;
@@ -262,28 +350,26 @@ function extractQuestion(root) {
 
   // 8. Dropdowns → inline choice (+ the chosen option, if any)
   clone.querySelectorAll('select').forEach(sel => {
-    const opts = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
+    const options = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
     const cur = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
     const chosen = cur && cur.value !== '' ? cur.text.trim() : '';
     const note = chosen ? ` (gewählt: ${chosen})` : '';
-    sel.replaceWith(document.createTextNode(` [Box ${sel.dataset.pymBox} – Auswahl: ${opts.join(' | ')}${note}] `));
+    const box = sel.dataset.pymBox;
+    sel.replaceWith(document.createTextNode(` [Box ${box} – Auswahl: ${options.join(' | ')}${note}${fbNote(box)}] `));
   });
 
   // 9. Remaining text inputs / text areas → placeholder (+ the entered value)
   clone.querySelectorAll('input, textarea').forEach(input => {
+    const box = input.dataset.pymBox;
+    if (!box) { input.remove(); return; }
     const v = filled(input.value);
-    const note = v ? ` (eingegeben: ${v})` : '';
-    input.replaceWith(document.createTextNode(` [Box ${input.dataset.pymBox}: ___${note}] `));
+    const mark = optionMark(input);
+    const note = v ? ` (eingegeben: ${v}${mark ? ' ' + mark : ''})` : '';
+    input.replaceWith(document.createTextNode(` [Box ${box}: ___${note}${fbNote(box)}] `));
   });
 
   // 10. Walk DOM → text with proper line breaks
-  const rawText = normalizeLatex(domToText(clone))
-    .replace(/[^\S\n]+/g, ' ')          // incl. &nbsp;
-    .replace(/\n /g, '\n')
-    .replace(/ \n/g, '\n')
-    .replace(/\] ([,.;:])/g, ']$1')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+  const rawText = tidyText(clone);
 
   // 11. Split exercise body vs "what is asked" by structure: the exercise is the
   //     text before the first answer box. The prompt for that box ("Welche Art von
@@ -304,7 +390,27 @@ function extractQuestion(root) {
   return { exercise, asked };
 }
 
-function extractExercise() {
+// What Moodle shows for a question after "Prüfen" (outside the question text):
+// state, points, sample solution, right answer, overall feedback. null if none.
+function extractOutcome(que) {
+  if (!que) return null;
+  const outcome = que.querySelector('.outcome');
+  const text = sel => feedbackText(outcome?.querySelector(sel));
+  const result = {
+    state:    que.querySelector('.info .state')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    grade:    que.querySelector('.info .grade')?.textContent.replace(/\s+/g, ' ').trim() || '',
+    specific: text('.specificfeedback'),
+    parts:    text('.numpartscorrect'),
+    right:    text('.rightanswer'),
+    general:  text('.generalfeedback'),
+  };
+  const hasFeedback = outcome && (result.specific || result.parts || result.right || result.general);
+  const checkedState = /richtig|falsch|correct|incorrect/i.test(result.state);
+  return hasFeedback || checkedState || que.querySelector('.stackprtfeedback') ? result : null;
+}
+
+// opts.feedback: also return the feedback / sample solution shown after "Prüfen"
+function extractExercise(opts = {}) {
   // Quiz pages: one entry per question (.que), read from its question text only.
   // This also skips sidebar blocks such as "Hinweise" and works for questions
   // without any formula (the MathJax filter does not wrap those).
@@ -318,10 +424,13 @@ function extractExercise() {
   }
 
   const results = roots.map(root => {
-    const q = extractQuestion(root);
+    const q = extractQuestion(root, opts);
     if (!q) return null;
-    const qno = root.closest('.que')?.querySelector('.qno')?.textContent.trim();
-    return qno ? { ...q, qno } : q;
+    const que = root.closest('.que');
+    const qno = que?.querySelector('.qno')?.textContent.trim();
+    if (qno) q.qno = qno;
+    if (opts.feedback) q.feedback = extractOutcome(que);
+    return q;
   }).filter(Boolean);
 
   return results.length ? results : null;
@@ -338,11 +447,12 @@ function extractMeta() {
 }
 
 // Entry point. The popup injects this file only when "Aufgabe extrahieren" is
-// clicked (chrome.scripting.executeScript) and then calls __pymExtract() in the
-// same isolated world; nothing runs on the page otherwise.
-globalThis.__pymExtract = function () {
+// clicked (chrome.scripting.executeScript) and then calls __pymExtract(opts) in
+// the same isolated world; nothing runs on the page otherwise.
+// opts.feedback: include the feedback and sample solution after "Prüfen".
+globalThis.__pymExtract = function (opts = {}) {
   try {
-    return { data: extractExercise(), meta: extractMeta() };
+    return { data: extractExercise(opts), meta: extractMeta() };
   } catch (e) {
     return { data: null, meta: null, error: String(e && e.stack || e) };
   }

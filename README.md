@@ -83,6 +83,7 @@ the gear and a notice in the settings tell you.
 3. Click one of the two buttons:
    - **Aufgabe extrahieren** — copies only the exercise (no AI instructions)
    - **Aufgabe extrahieren mit Prompt** — copies the exercise together with the prompt template
+   - **Lösung extrahieren** — after you clicked **Prüfen** on mintsh.de: copies your answers with the feedback per box (`→ ✓ Richtig.`, `→ ◐ Ungenau …`, `→ ✗ …`), the rating, the right answer and the sample solution (Musterlösung)
 4. The exercise is shown in the preview box and already in your clipboard
 5. **Kopieren** copies it again, **Als .md speichern** downloads it as a Markdown file (both use the mode of the button you clicked)
 6. Paste into any AI assistant (Claude, ChatGPT, etc.)

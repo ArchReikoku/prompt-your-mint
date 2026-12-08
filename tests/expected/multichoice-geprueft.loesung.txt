@@ -1,0 +1,19 @@
+meta: {"course":"3. Übung (Lageparameter)","qno":"1"}
+
+===== 1 | Aufgabe =====
+Eine Messreihe enthält einen extremen Ausreißer nach oben.
+----- Gefragt -----
+Welche Aussage über Median und Mittelwert ist richtig?
+[Box 1 – Einfachauswahl]
+- a. Der Median verschiebt sich stärker als der Mittelwert. ← gewählt ✗
+- b. Der Mittelwert verschiebt sich stärker als der Median.
+- c. Beide bleiben unverändert.
+----- Feedback -----
+{
+ "state": "Falsch",
+ "grade": "Erreichte Punkte 0,0 von 1,0",
+ "specific": "Ihre Antwort ist falsch.",
+ "parts": "",
+ "right": "Die richtige Antwort ist: Der Mittelwert verschiebt sich stärker als der Median.",
+ "general": "Der Median hängt nur von der Reihenfolge ab, der Mittelwert von jedem Wert $\\bar{x}=\\frac{1}{n}\\sum x_i$."
+}

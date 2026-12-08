@@ -25,10 +25,12 @@ async function runPopupOn(fixture, buttonId = 'extract-btn') {
     storage: { local: { async get() { return {}; }, async set() {}, async remove() {} } },
     tabs: { async query() { return [{ id: 7, url: 'https://mintsh.de/mod/quiz/attempt.php?attempt=1' }]; } },
     scripting: {
-      async executeScript({ target, files, func }) {
+      async executeScript({ target, files, func, args = [] }) {
         assert.strictEqual(target.tabId, 7);
         if (files) { files.forEach(f => { injected.push(f); page.eval(read(f)); }); return [{ result: undefined }]; }
-        return [{ result: page.eval(`(${func.toString()})()`) }];
+        // like Chrome: args are JSON-serialized, the result is passed back serialized
+        const call = `(${func.toString()})(...${JSON.stringify(args)})`;
+        return [{ result: JSON.parse(JSON.stringify(page.eval(call))) }];
       },
     },
   };
@@ -79,6 +81,38 @@ test('"Aufgabe extrahieren mit Prompt" copies the prompt with the exercise', asy
   // the preview itself stays the exercise only
   assert.ok(!out.includes(PROMPT_START));
   assert.match(popup.document.getElementById('mode-hint').textContent, /Anweisungen für die KI automatisch vorangestellt/);
+});
+
+test('"Lösung extrahieren" after "Prüfen": feedback per box and sample solution', async () => {
+  const { popup, copied } = await runPopupOn('stack-hypothesentest-geprueft.html', 'extract-solution-btn');
+  const out = popup.document.getElementById('output').value;
+  assert.deepStrictEqual(copied, [out], 'copied exactly what is shown, no prompt');
+  assert.match(out, /^## Lösung: Test 10\. Übung \(Hypothesentests\) Aufgabe 2/);
+  assert.match(out, /\*\*Bewertung:\*\* Teilweise richtig · Erreichte Punkte 1,0 von 1,0/);
+  // feedback on the right boxes, incl. the partially correct one
+  assert.match(out, /\[Box 1 – Auswahl: [^\]]*\(gewählt: linksseitiger\) → ✓ Richtig\.\]/);
+  assert.match(out, /\[Box 4 – Auswahl: [^\]]*\(gewählt: bei bekannten Varianzen\) → ◐ Ungenau, es gibt nur eine Varianz\]/);
+  assert.match(out, /\[Box 13: ___ \(eingegeben: -1\) → ✓ Richtig\. \(Ihr Wert ist \$\{-1\}\$\)\]/);
+  // sample solution with LaTeX
+  assert.match(out, /### Musterlösung\n\nSinnvoll ist ein linksseitiger Hypothesentest/);
+  assert.match(out, /linker kritischer Wert: \$z_l=\{-1\.175\}\$/);
+  assert.ok(!out.includes(PROMPT_START));
+  assert.match(popup.document.getElementById('mode-hint').textContent, /Musterlösung/);
+});
+
+test('"Lösung extrahieren" before "Prüfen" says to check first', async () => {
+  const { popup, copied } = await runPopupOn('stack-hypothesentest.html', 'extract-solution-btn');
+  assert.deepStrictEqual(copied, []);
+  assert.ok(!popup.document.getElementById('no-exercise').classList.contains('hidden'));
+  assert.match(popup.document.getElementById('no-exercise-msg').textContent, /zuerst .*„Prüfen“/);
+  assert.ok(popup.document.getElementById('output-area').classList.contains('hidden'));
+});
+
+test('normal extraction of a checked page leaves the feedback out', async () => {
+  const { popup } = await runPopupOn('stack-hypothesentest-geprueft.html', 'extract-btn');
+  const out = popup.document.getElementById('output').value;
+  assert.match(out, /\(gewählt: linksseitiger\)\]/);
+  assert.ok(!/Richtig\.|Musterlösung|Ungenau/.test(out));
 });
 
 test('several questions on one page get "Frage N" headings', async () => {

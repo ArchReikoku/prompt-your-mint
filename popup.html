@@ -57,6 +57,13 @@
           </svg>
           Aufgabe extrahieren mit Prompt
         </button>
+        <button id="extract-solution-btn" class="btn-outline" title="Nach „Prüfen“: deine Antworten mit Rückmeldung und die Musterlösung kopieren">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5.2 8.2 L7.2 10.2 L10.8 6.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Lösung extrahieren
+        </button>
       </div>
 
       <div id="output-area" class="hidden">
@@ -87,7 +94,7 @@
 
       <div id="no-exercise" class="state-msg hidden">
         <div class="state-icon">📭</div>
-        <p>Keine Aufgabe auf dieser Seite gefunden.</p>
+        <p id="no-exercise-msg">Keine Aufgabe auf dieser Seite gefunden.</p>
         <p id="no-exercise-detail" class="error-detail hidden"></p>
       </div>
     </div>

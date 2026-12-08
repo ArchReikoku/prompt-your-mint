@@ -105,13 +105,40 @@ function buildFullPrompt(title, exercises) {
     .split('[AUFGABE]').join(buildExerciseBody(title, exercises));
 }
 
+// Builds the solution text ("Lösung extrahieren"): the questions with your answers
+// and Moodle's feedback per box, then rating and sample solution per question
+function buildSolutionBody(title, exercises) {
+  const taskTitle = title.trim() || 'Aufgabe';
+  let md = `## Lösung: ${taskTitle}\n`;
+
+  exercises.forEach((ex, i) => {
+    const fb = ex.feedback || {};
+    if (exercises.length > 1) md += `\n---\n### Frage ${ex.qno || i + 1}\n`;
+    const rating = [fb.state, fb.grade].filter(Boolean).join(' · ');
+    if (rating) md += `\n**Bewertung:** ${rating}\n`;
+    if (ex.exercise.trim()) md += `\n### Aufgabe\n\n${ex.exercise.trim()}\n`;
+    if (ex.asked.trim()) {
+      md += `\n### Deine Antworten mit Rückmeldung\n\n${ex.asked.trim()}\n`;
+      md += '\n(✓ richtig · ◐ teilweise richtig · ✗ falsch)\n';
+    }
+    if (fb.right)    md += `\n### Richtige Antwort\n\n${fb.right}\n`;
+    if (fb.general)  md += `\n### Musterlösung\n\n${fb.general}\n`;
+    const extra = [fb.specific, fb.parts].filter(Boolean).join('\n');
+    if (extra)       md += `\n### Rückmeldung\n\n${extra}\n`;
+  });
+
+  return md;
+}
+
 // Inject content.js into the tab (only now, on click) and run the extraction.
 // Injecting again on every click is fine: it only (re)defines functions.
-async function extractFromTab(tabId) {
+// opts.feedback: also read the feedback / sample solution shown after "Prüfen".
+async function extractFromTab(tabId, opts = {}) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
   const [injection] = await chrome.scripting.executeScript({
     target: { tabId },
-    func: () => globalThis.__pymExtract(),
+    func: (o) => globalThis.__pymExtract(o),
+    args: [opts],
   });
   return injection?.result;
 }
@@ -240,25 +267,34 @@ function initSettingsPanel(onChange) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // exerciseText: the exercise alone (shown in the preview)
-  // fullPrompt:   rules + exercise — copied/saved but never shown
-  // withPrompt:   which of the two the last button asked for (copy / .md use it)
-  let exerciseText = '';
-  let fullPrompt   = '';
-  let withPrompt   = true;
-  let lastData     = null;
-  let lastTitle    = '';
-
-  const copyText = () => (withPrompt ? fullPrompt : exerciseText);
+  // mode: which button was clicked last — copy / .md use it
+  //   'aufgabe' → the exercise alone
+  //   'prompt'  → prompt template + exercise (preview shows only the exercise)
+  //   'loesung' → answers with feedback + sample solution
+  const MODES = {
+    aufgabe: { feedback: false, file: '',
+      hint: 'Nur die Aufgabe, ohne Anweisungen für die KI – so wird sie auch kopiert und gespeichert.' },
+    prompt:  { feedback: false, file: '_prompt',
+      hint: 'Die Vorschau zeigt nur die Aufgabe. Beim Kopieren und Speichern werden die Anweisungen für die KI automatisch vorangestellt.' },
+    loesung: { feedback: true,  file: '_loesung',
+      hint: 'Deine Antworten mit der Rückmeldung von mintsh.de und die Musterlösung – so wird es auch kopiert und gespeichert.' },
+  };
+  let mode      = 'prompt';
+  let preview   = '';    // text in the preview box
+  let copyText  = '';    // text that is copied / saved
+  let lastData  = null;
+  let lastTitle = '';
 
   function rebuild() {
     if (!lastData) return;
-    exerciseText = buildExerciseBody(lastTitle, lastData);
-    fullPrompt   = buildFullPrompt(lastTitle, lastData);
-    document.getElementById('output').value = exerciseText;
-    document.getElementById('mode-hint').textContent = withPrompt
-      ? 'Die Vorschau zeigt nur die Aufgabe. Beim Kopieren und Speichern werden die Anweisungen für die KI automatisch vorangestellt.'
-      : 'Nur die Aufgabe, ohne Anweisungen für die KI – so wird sie auch kopiert und gespeichert.';
+    if (mode === 'loesung') {
+      preview = copyText = buildSolutionBody(lastTitle, lastData);
+    } else {
+      preview  = buildExerciseBody(lastTitle, lastData);
+      copyText = mode === 'prompt' ? buildFullPrompt(lastTitle, lastData) : preview;
+    }
+    document.getElementById('output').value = preview;
+    document.getElementById('mode-hint').textContent = MODES[mode].hint;
   }
 
   // Settings are available on every page, not just mintsh.de
@@ -284,20 +320,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const extractButtons = [
-    { btn: document.getElementById('extract-btn'),        prompt: false },
-    { btn: document.getElementById('extract-prompt-btn'), prompt: true  },
+    { btn: document.getElementById('extract-btn'),          mode: 'aufgabe' },
+    { btn: document.getElementById('extract-prompt-btn'),   mode: 'prompt'  },
+    { btn: document.getElementById('extract-solution-btn'), mode: 'loesung' },
   ];
-  extractButtons.forEach(({ btn, prompt }) =>
-    btn.addEventListener('click', () => extract(btn, prompt)));
+  extractButtons.forEach(b => b.btn.addEventListener('click', () => extract(b.btn, b.mode)));
 
-  // Read the exercise from the tab; copies the exercise alone or the full prompt
-  async function extract(btn, prompt) {
+  // Read the exercise from the tab and copy it in the button's mode
+  async function extract(btn, newMode) {
     const btnLabel = btn.innerHTML;
     btn.textContent = 'Extrahiere…';
     extractButtons.forEach(b => { b.btn.disabled = true; });
 
     try {
-      const response = await extractFromTab(tab.id);
+      const response = await extractFromTab(tab.id, { feedback: MODES[newMode].feedback });
       const data = response?.data;
       const meta = response?.meta;
       if (response?.error) console.error('PromptYourMint extract error:', response.error);
@@ -305,14 +341,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!data || data.length === 0) {
         showNoExercise(response?.error);
         document.getElementById('output-area').classList.add('hidden');
+      } else if (newMode === 'loesung' && !data.some(d => d.feedback)) {
+        // Not checked yet: Moodle shows no feedback / sample solution before "Prüfen"
+        showNoExercise(null, 'Noch keine Lösung auf dieser Seite. Klicke zuerst bei der Aufgabe auf „Prüfen“.');
+        document.getElementById('output-area').classList.add('hidden');
       } else {
-        lastData   = data;
-        lastTitle  = autoTitle(meta);
-        withPrompt = prompt;
+        lastData  = data;
+        lastTitle = autoTitle(meta);
+        mode      = newMode;
         rebuild();
         document.getElementById('output-area').classList.remove('hidden');
         document.getElementById('no-exercise').classList.add('hidden');
-        await copyToClipboard(copyText());
+        await copyToClipboard(copyText);
       }
     } catch (e) {
       console.error('PromptYourMint:', e);
@@ -324,25 +364,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  document.getElementById('copy-btn').addEventListener('click', () => copyToClipboard(copyText()));
+  document.getElementById('copy-btn').addEventListener('click', () => copyToClipboard(copyText));
 
   document.getElementById('md-btn').addEventListener('click', () => {
-    const text = copyText();
+    const text = copyText;
     if (!text) return;
     const title = lastTitle.toLowerCase().replace(/\s+/g, '_').replace(/[^\w-]/g, '') || 'aufgabe';
     const blob = new Blob([text], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${title}${withPrompt ? '_prompt' : ''}.md`;
+    a.download = `${title}${MODES[mode].file}.md`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);   // revoking at once can cancel the download
   });
 });
 
 // Show the "no exercise" state; if there was a technical error, show it below
-function showNoExercise(detail) {
+// message: replaces the default "Keine Aufgabe …" text (e.g. not checked yet)
+function showNoExercise(detail, message = 'Keine Aufgabe auf dieser Seite gefunden.') {
   document.getElementById('no-exercise').classList.remove('hidden');
+  document.getElementById('no-exercise-msg').textContent = message;
   const el = document.getElementById('no-exercise-detail');
   if (detail) {
     el.textContent = 'Fehler: ' + String(detail).split('\n')[0];
