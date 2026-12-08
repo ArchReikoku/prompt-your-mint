@@ -1,19 +1,45 @@
-/* PromptYourMint — "Rechenheft" (squared math-notebook) direction */
+/* PromptYourMint — popup styles. Colors come only from the theme variables below;
+   theme.js sets <html data-theme="light|dark"> (setting: System / Hell / Dunkel). */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --ink:        #16243a;   /* pen-ink blue — text & headings */
-  --ink-soft:   #5a6b7e;
-  --paper:      #fcfdfb;   /* notebook paper */
-  --grid:       #eaf4ef;   /* faint teal grid lines */
-  --grid-bold:  #daeee5;   /* every 4th grid line */
-  --mint:       #0e8f63;   /* primary action */
-  --mint-deep:  #0a6f4c;
-  --mint-wash:  #e9f6f0;
-  --rand:       #e8927c;   /* coral margin line ("Rand") */
-  --radius:     7px;
-  --grid-size:  15px;
+  color-scheme: light;
+  --ink:          #16243a;   /* text & headings */
+  --ink-soft:     #5a6b7e;
+  --paper:        #fcfdfb;   /* page background */
+  --surface:      #ffffff;   /* inputs, cards, buttons */
+  --grid-bold:    #daeee5;   /* borders */
+  --mint:         #0e8f63;   /* primary action */
+  --mint-hover:   #0a6f4c;   /* primary button hover / shadow */
+  --mint-deep:    #0a6f4c;   /* accent text */
+  --mint-wash:    #e9f6f0;   /* accent background */
+  --mint-wash-2:  #d6ede3;   /* accent background, hover */
+  --on-mint:      #ffffff;   /* text on the primary button */
+  --rand:         #e8927c;   /* coral margin line ("Rand") */
+  --notice-bg:    #fdf1ed;
+  --toast-bg:     #16243a;
+  --toast-ink:    #ffffff;
+  --radius:       7px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink:          #e2e9ef;
+  --ink-soft:     #93a3b3;
+  --paper:        #12191f;
+  --surface:      #1a232b;
+  --grid-bold:    #2d3a45;
+  --mint:         #17996b;
+  --mint-hover:   #12805a;
+  --mint-deep:    #6fd8b0;
+  --mint-wash:    #173a2f;
+  --mint-wash-2:  #1f4a3b;
+  --on-mint:      #ffffff;
+  --rand:         #c9735f;
+  --notice-bg:    #3a2520;
+  --toast-bg:     #e2e9ef;
+  --toast-ink:    #12191f;
 }
 
 body {
@@ -21,12 +47,7 @@ body {
   font-size: 13px;
   color: var(--ink);
   width: 360px;
-  /* Squared graph-paper background */
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
 }
 
 .container {
@@ -68,7 +89,7 @@ body {
   width: 28px;
   height: 28px;
   padding: 0;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink-soft);
   border: 1.5px solid var(--grid-bold);
   border-radius: 6px;
@@ -123,7 +144,7 @@ body {
   height: 8px;
   border-radius: 50%;
   background: var(--rand);
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--surface);
 }
 
 .notice {
@@ -132,7 +153,7 @@ body {
   font-size: 11px;
   line-height: 1.45;
   color: var(--ink);
-  background: #fdf1ed;
+  background: var(--notice-bg);
   border: 1px solid var(--rand);
   border-radius: var(--radius);
 }
@@ -163,16 +184,16 @@ body {
   justify-content: center;
   padding: 10px 14px;
   background: var(--mint);
-  color: #fff;
+  color: var(--on-mint);
   border: none;
   border-radius: var(--radius);
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 1px 0 var(--mint-deep);
+  box-shadow: 0 1px 0 var(--mint-hover);
   transition: background 0.15s, transform 0.08s;
 }
-.btn-primary:hover  { background: var(--mint-deep); }
+.btn-primary:hover  { background: var(--mint-hover); }
 .btn-primary:active { transform: translateY(1px); box-shadow: none; }
 .btn-primary:disabled { opacity: 0.7; cursor: default; }
 
@@ -186,7 +207,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 9px 14px;
-  background: #fff;
+  background: var(--surface);
   color: var(--mint-deep);
   border: 1.5px solid var(--mint);
   border-radius: var(--radius);
@@ -203,7 +224,7 @@ body {
   display: inline-flex;
   align-items: center;
   padding: 8px 13px;
-  background: #fff;
+  background: var(--surface);
   color: var(--mint-deep);
   border: 1.5px solid var(--grid-bold);
   border-radius: var(--radius);
@@ -228,7 +249,7 @@ body {
   cursor: pointer;
   transition: background 0.15s;
 }
-.btn-copy:hover { background: #d6ede3; }
+.btn-copy:hover { background: var(--mint-wash-2); }
 
 /* ── Output ── */
 .output-header {
@@ -256,7 +277,7 @@ body {
   font-size: 11.5px;
   line-height: 1.6;
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   resize: vertical;
   outline: none;
 }
@@ -281,8 +302,8 @@ body {
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--ink);
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
   padding: 7px 18px;
   border-radius: 6px;
   font-size: 12px;
@@ -306,7 +327,7 @@ body {
   width: 26px;
   height: 26px;
   padding: 0;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink-soft);
   border: 1.5px solid var(--grid-bold);
   border-radius: 6px;
@@ -318,6 +339,31 @@ body {
 
 .settings-section { margin-top: 16px; }
 
+/* Darstellung: System / Hell / Dunkel */
+.segmented {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--surface);
+  border: 1.5px solid var(--grid-bold);
+  border-radius: var(--radius);
+}
+.seg-btn {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  border: none;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.seg-btn:hover { color: var(--mint-deep); }
+.seg-btn[aria-checked="true"] { background: var(--mint-wash); color: var(--mint-deep); }
+
 .select-input {
   width: 100%;
   padding: 8px 11px;
@@ -326,7 +372,7 @@ body {
   font-size: 13px;
   font-family: inherit;
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -384,7 +430,7 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   pointer-events: none;
 }
@@ -431,7 +477,7 @@ body {
 .tpl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .tpl-actions .btn-secondary { padding: 7px 10px; }
 .tpl-actions svg { margin-right: 5px; }
-.btn-secondary:disabled { opacity: 0.5; cursor: default; background: #fff; border-color: var(--grid-bold); }
+.btn-secondary:disabled { opacity: 0.5; cursor: default; background: var(--surface); border-color: var(--grid-bold); }
 
 .settings-saved {
   color: var(--mint-deep);
@@ -459,7 +505,7 @@ body {
   padding: 6px 12px;
   border: 1.5px solid var(--grid-bold);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .repo-link:hover { background: var(--mint-wash); color: var(--mint-deep); border-color: var(--mint); }

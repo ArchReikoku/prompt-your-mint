@@ -273,6 +273,18 @@ function initSettingsPanel(onChange) {
     setTemplate(template, base);
   });
 
+  // Darstellung: System / Hell / Dunkel (theme.js applies it and keeps it in localStorage)
+  const themeButtons = Array.from(document.querySelectorAll('[data-theme-pref]'));
+  function showThemePref() {
+    const pref = window.pymTheme ? window.pymTheme.get() : 'system';
+    themeButtons.forEach(b => b.setAttribute('aria-checked', String(b.dataset.themePref === pref)));
+  }
+  themeButtons.forEach(b => b.addEventListener('click', () => {
+    if (window.pymTheme) window.pymTheme.set(b.dataset.themePref);
+    showThemePref();
+  }));
+  showThemePref();
+
   // Reflect current settings into the controls
   langSel.value  = settings.language;
   tplInput.value = settings.template;

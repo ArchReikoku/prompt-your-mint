@@ -27,6 +27,7 @@ The AI rules are **never shown to you** — they're silently prepended when you 
 ### Customizable (⚙️ Settings)
 
 Click the gear icon to open **Einstellungen**, where you can:
+- **Darstellung** — `System` (follows your operating system, default), `Hell` or `Dunkel` (dark mode).
 - **Set the output language** — type any language (`Deutsch`, `English`, `Français`, …); it's inserted into the prompt via the `[SPRACHE]` token.
 - **Edit the prompt template** — change the rules and structure however you like. Placeholders in square brackets are highlighted as you type and replaced when you copy/save:
 
@@ -156,6 +157,7 @@ prompt-your-mint/
 ├── popup.html          # Extension popup UI
 ├── popup.css           # Styling
 ├── popup.js            # Popup logic + prompt builder
+├── theme.js            # Light / dark theme, applied before the popup is drawn
 ├── icons/
 │   ├── icon16.png
 │   ├── icon48.png

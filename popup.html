@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>PromptYourMint</title>
   <link rel="stylesheet" href="popup.css" />
+  <script src="theme.js"></script>
 </head>
 <body>
   <div class="container">
@@ -72,7 +73,7 @@
           <button id="copy-btn" class="btn-copy" title="Erneut in die Zwischenablage kopieren">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="5" y="1" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
-              <rect x="2" y="4" width="9" height="11" rx="1.5" fill="white" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="2" y="4" width="9" height="11" rx="1.5" style="fill: var(--mint-wash)" stroke="currentColor" stroke-width="1.5"/>
             </svg>
             Kopieren
           </button>
@@ -111,7 +112,14 @@
         <span class="settings-title">Einstellungen</span>
       </div>
 
-      <label class="field-label" for="lang-select">Ausgabesprache</label>
+      <span class="field-label" id="theme-label">Darstellung</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+        <button type="button" class="seg-btn" role="radio" data-theme-pref="system">System</button>
+        <button type="button" class="seg-btn" role="radio" data-theme-pref="light">Hell</button>
+        <button type="button" class="seg-btn" role="radio" data-theme-pref="dark">Dunkel</button>
+      </div>
+
+      <label class="field-label settings-section" for="lang-select">Ausgabesprache</label>
       <input id="lang-select" type="text" class="select-input" placeholder="z. B. Deutsch, English, Français …" autocomplete="off" spellcheck="false" />
       <p class="hint">Die Sprache wird im Prompt über den Platzhalter <code class="tok">[SPRACHE]</code> eingesetzt.</p>
 
