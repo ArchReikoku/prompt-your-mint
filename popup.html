@@ -43,17 +43,26 @@
     <div id="on-mint" class="hidden">
       <p class="subtitle">Liest die Aufgabe von der Seite und baut daraus einen fertigen Prompt.</p>
 
-      <button id="extract-btn" class="btn-primary">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right:7px">
-          <path d="M2 8 L6 12 L14 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        Aufgabe extrahieren
-      </button>
+      <div class="extract-buttons">
+        <button id="extract-btn" class="btn-outline" title="Nur die Aufgabe kopieren, ohne Anweisungen für die KI">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="2" width="10" height="12" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5.5 5.5 H10.5 M5.5 8 H10.5 M5.5 10.5 H8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          Aufgabe extrahieren
+        </button>
+        <button id="extract-prompt-btn" class="btn-primary" title="Aufgabe mit den Anweisungen aus der Prompt-Vorlage kopieren">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 8 L6 12 L14 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Aufgabe extrahieren mit Prompt
+        </button>
+      </div>
 
       <div id="output-area" class="hidden">
         <div class="output-header">
           <span class="output-label">Vorschau</span>
-          <button id="copy-btn" class="btn-copy" title="Vollständigen Prompt kopieren">
+          <button id="copy-btn" class="btn-copy" title="Erneut in die Zwischenablage kopieren">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="5" y="1" width="9" height="11" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
               <rect x="2" y="4" width="9" height="11" rx="1.5" fill="white" stroke="currentColor" stroke-width="1.5"/>
@@ -62,7 +71,7 @@
           </button>
         </div>
         <textarea id="output" readonly rows="13"></textarea>
-        <p class="hint">Die Vorschau zeigt nur die Aufgabe. Beim Kopieren und Speichern werden die Anweisungen für die KI automatisch vorangestellt.</p>
+        <p id="mode-hint" class="hint"></p>
 
         <div class="action-row">
           <button id="md-btn" class="btn-secondary">

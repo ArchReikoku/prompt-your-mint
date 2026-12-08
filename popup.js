@@ -240,15 +240,25 @@ function initSettingsPanel(onChange) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Holds the full prompt (rules + exercise) — copied/saved but never shown
-  let fullPrompt = '';
-  let lastData   = null;
-  let lastTitle  = '';
+  // exerciseText: the exercise alone (shown in the preview)
+  // fullPrompt:   rules + exercise — copied/saved but never shown
+  // withPrompt:   which of the two the last button asked for (copy / .md use it)
+  let exerciseText = '';
+  let fullPrompt   = '';
+  let withPrompt   = true;
+  let lastData     = null;
+  let lastTitle    = '';
+
+  const copyText = () => (withPrompt ? fullPrompt : exerciseText);
 
   function rebuild() {
     if (!lastData) return;
-    document.getElementById('output').value = buildExerciseBody(lastTitle, lastData);
-    fullPrompt = buildFullPrompt(lastTitle, lastData);
+    exerciseText = buildExerciseBody(lastTitle, lastData);
+    fullPrompt   = buildFullPrompt(lastTitle, lastData);
+    document.getElementById('output').value = exerciseText;
+    document.getElementById('mode-hint').textContent = withPrompt
+      ? 'Die Vorschau zeigt nur die Aufgabe. Beim Kopieren und Speichern werden die Anweisungen für die KI automatisch vorangestellt.'
+      : 'Nur die Aufgabe, ohne Anweisungen für die KI – so wird sie auch kopiert und gespeichert.';
   }
 
   // Settings are available on every page, not just mintsh.de
@@ -273,11 +283,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     return parts.join(' ');
   }
 
-  document.getElementById('extract-btn').addEventListener('click', async () => {
-    const btn = document.getElementById('extract-btn');
+  const extractButtons = [
+    { btn: document.getElementById('extract-btn'),        prompt: false },
+    { btn: document.getElementById('extract-prompt-btn'), prompt: true  },
+  ];
+  extractButtons.forEach(({ btn, prompt }) =>
+    btn.addEventListener('click', () => extract(btn, prompt)));
+
+  // Read the exercise from the tab; copies the exercise alone or the full prompt
+  async function extract(btn, prompt) {
     const btnLabel = btn.innerHTML;
     btn.textContent = 'Extrahiere…';
-    btn.disabled = true;
+    extractButtons.forEach(b => { b.btn.disabled = true; });
 
     try {
       const response = await extractFromTab(tab.id);
@@ -289,17 +306,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         showNoExercise(response?.error);
         document.getElementById('output-area').classList.add('hidden');
       } else {
-        lastData  = data;
-        lastTitle = autoTitle(meta);
+        lastData   = data;
+        lastTitle  = autoTitle(meta);
+        withPrompt = prompt;
         rebuild();
         document.getElementById('output-area').classList.remove('hidden');
         document.getElementById('no-exercise').classList.add('hidden');
-        if (fullPrompt) {
-          try {
-            await navigator.clipboard.writeText(fullPrompt);
-            showToast();
-          } catch (_) { /* clipboard may be unavailable; ignore */ }
-        }
+        await copyToClipboard(copyText());
       }
     } catch (e) {
       console.error('PromptYourMint:', e);
@@ -307,26 +320,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('output-area').classList.add('hidden');
     } finally {
       btn.innerHTML = btnLabel;
-      btn.disabled = false;
+      extractButtons.forEach(b => { b.btn.disabled = false; });
     }
-  });
+  }
 
-  document.getElementById('copy-btn').addEventListener('click', async () => {
-    if (!fullPrompt) return;
-    await navigator.clipboard.writeText(fullPrompt);
-    showToast();
-  });
+  document.getElementById('copy-btn').addEventListener('click', () => copyToClipboard(copyText()));
 
   document.getElementById('md-btn').addEventListener('click', () => {
-    if (!fullPrompt) return;
+    const text = copyText();
+    if (!text) return;
     const title = lastTitle.toLowerCase().replace(/\s+/g, '_').replace(/[^\w-]/g, '') || 'aufgabe';
-    const blob = new Blob([fullPrompt], { type: 'text/markdown' });
+    const blob = new Blob([text], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${title}_prompt.md`;
+    a.download = `${title}${withPrompt ? '_prompt' : ''}.md`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);   // revoking at once can cancel the download
   });
 });
 
@@ -341,6 +351,14 @@ function showNoExercise(detail) {
     el.textContent = '';
     el.classList.add('hidden');
   }
+}
+
+async function copyToClipboard(text) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast();
+  } catch (_) { /* clipboard may be unavailable; ignore */ }
 }
 
 function showToast() {

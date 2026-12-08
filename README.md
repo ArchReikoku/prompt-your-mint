@@ -80,9 +80,11 @@ the gear and a notice in the settings tell you.
 
 1. Open any exercise on **mintsh.de**
 2. Click the **PromptYourMint** icon in the toolbar
-3. Click **Aufgabe extrahieren**
-4. The exercise is extracted and shown in the preview box
-5. Click **Kopieren** to copy the full prompt to clipboard, or **Als .md speichern** to download it as a Markdown file
+3. Click one of the two buttons:
+   - **Aufgabe extrahieren** — copies only the exercise (no AI instructions)
+   - **Aufgabe extrahieren mit Prompt** — copies the exercise together with the prompt template
+4. The exercise is shown in the preview box and already in your clipboard
+5. **Kopieren** copies it again, **Als .md speichern** downloads it as a Markdown file (both use the mode of the button you clicked)
 6. Paste into any AI assistant (Claude, ChatGPT, etc.)
 
 The extension is **inactive on all other sites** — the icon only becomes functional on mintsh.de.
