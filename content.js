@@ -1,4 +1,5 @@
-// Runs on mintsh.de pages — collects exercise data and sends it to the popup
+// Injected into the mintsh.de tab by the popup on click — reads the exercise from
+// the page and returns it to the popup (see __pymExtract at the end)
 
 // Walk the DOM and produce text that respects block-element line breaks
 function domToText(node) {
@@ -322,16 +323,13 @@ function extractMeta() {
   return { course, qno: qnos.join(', ') };
 }
 
-// Guard: the popup may inject this script again if it was not loaded in the tab
-if (!window.__pymListener) {
-  window.__pymListener = true;
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg.action === 'extract') {
-      try {
-        sendResponse({ data: extractExercise(), meta: extractMeta() });
-      } catch (e) {
-        sendResponse({ data: null, meta: null, error: String(e && e.stack || e) });
-      }
-    }
-  });
-}
+// Entry point. The popup injects this file only when "Aufgabe extrahieren" is
+// clicked (chrome.scripting.executeScript) and then calls __pymExtract() in the
+// same isolated world; nothing runs on the page otherwise.
+globalThis.__pymExtract = function () {
+  try {
+    return { data: extractExercise(), meta: extractMeta() };
+  } catch (e) {
+    return { data: null, meta: null, error: String(e && e.stack || e) };
+  }
+};

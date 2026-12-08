@@ -86,6 +86,8 @@ the gear and a notice in the settings tell you.
 6. Paste into any AI assistant (Claude, ChatGPT, etc.)
 
 The extension is **inactive on all other sites** — the icon only becomes functional on mintsh.de.
+Even there, nothing runs in the page until you click **Aufgabe extrahieren**: only then
+the popup injects `content.js` into the tab (`chrome.scripting`) and reads the exercise.
 
 ---
 
@@ -139,7 +141,7 @@ The AI is instructed to respond with:
 ```
 prompt-your-mint/
 ├── manifest.json       # Chrome extension manifest (MV3)
-├── content.js          # Page scraper — runs on mintsh.de
+├── content.js          # Page scraper — injected into the mintsh.de tab on click
 ├── popup.html          # Extension popup UI
 ├── popup.css           # Styling
 ├── popup.js            # Popup logic + prompt builder

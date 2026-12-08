@@ -17,11 +17,9 @@ const contentJs = fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8');
 function runExtractor(html) {
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   const w = dom.window;
-  w.chrome = { runtime: { onMessage: { addListener(fn) { w.__listener = fn; } } } };
+  // Same two steps as popup.js: inject the file, then call the entry point
   w.eval(contentJs);
-  let result;
-  w.__listener({ action: 'extract' }, null, r => { result = r; });
-  return result;
+  return w.eval('globalThis.__pymExtract()');
 }
 
 function format(result) {

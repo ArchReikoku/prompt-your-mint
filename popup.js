@@ -103,6 +103,17 @@ function buildFullPrompt(title, exercises) {
     .split('[AUFGABE]').join(buildExerciseBody(title, exercises));
 }
 
+// Inject content.js into the tab (only now, on click) and run the extraction.
+// Injecting again on every click is fine: it only (re)defines functions.
+async function extractFromTab(tabId) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+  const [injection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => globalThis.__pymExtract(),
+  });
+  return injection?.result;
+}
+
 async function getCurrentTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
@@ -262,19 +273,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('extract-btn').addEventListener('click', async () => {
     const btn = document.getElementById('extract-btn');
+    const btnLabel = btn.innerHTML;
     btn.textContent = 'Extrahiere…';
     btn.disabled = true;
 
     try {
-      let response;
-      try {
-        response = await chrome.tabs.sendMessage(tab.id, { action: 'extract' });
-      } catch (_) {
-        // Content script not running in this tab (e.g. extension reloaded without
-        // refreshing the page) → inject it now and retry once
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-        response = await chrome.tabs.sendMessage(tab.id, { action: 'extract' });
-      }
+      const response = await extractFromTab(tab.id);
       const data = response?.data;
       const meta = response?.meta;
       if (response?.error) console.error('PromptYourMint extract error:', response.error);
@@ -300,7 +304,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       showNoExercise(String(e && e.message || e));
       document.getElementById('output-area').classList.add('hidden');
     } finally {
-      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-right:6px;vertical-align:-2px"><path d="M2 8 L6 12 L14 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Aufgabe extrahieren`;
+      btn.innerHTML = btnLabel;
       btn.disabled = false;
     }
   });
