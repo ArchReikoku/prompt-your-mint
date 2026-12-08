@@ -2,30 +2,50 @@
 //   [AUFGABE]  → the exercise body extracted from the page (buildExerciseBody)
 //   [TITEL]    → the auto-generated title
 //   [SPRACHE]  → the output language chosen in settings
-const DEFAULT_TEMPLATE = `# Task: Solve a MINT.SH exercise — solutions first
-## Rules (follow strictly)
+const DEFAULT_TEMPLATE = `# Task: Help a student solve AND understand a MINT.SH exercise
 
-### Order of the answer (exactly these three sections, in this order)
-1. **## Lösungen** — at the very top, BEFORE any explanation. Every answer field in the exercise is marked as [Box N …] (input box, dropdown, single choice, multiple choice or matrix). List the final answer for EVERY box, one line per box, in this numbering, so the student can enter them directly:
-   - Add the page's label if there is one, e.g. **Box 11 (linker Wert):** $-1.175$
-   - Dropdown / single choice: the exact option text, e.g. **Box 1:** linksseitiger
-   - Multiple choice (Mehrfachauswahl): ALL correct options.
-   - Matrix: the full matrix in LaTeX.
-   - If a question has several Fragen, prefix the box with the Frage, e.g. **Frage 2, Box 1:**
-   - Give numeric results with the precision the exercise expects (default: 3 decimal places), with a decimal point (.) because the input boxes expect it.
-   - No explanations in this section — only the answers.
-   - Boxes marked "(eingegeben: …)", "(gewählt: …)" or "← gewählt" show what the student already entered. Check each one: if correct, add ✓; if wrong, add ✗ and the correct answer. Never reuse a wrong entered value for later boxes — always compute with the correct value.
+The student wants two things:
+1. See at a glance what to type into each answer field.
+2. Understand what they are doing and why — they are learning this topic, so explain like a good tutor, not like a textbook.
 
-2. **## Rechenweg** — the solution path step by step, in the same order as the Lösungen:
-   - One short step per box (name it "Box N"): what is computed, the formula with the given numbers inserted, the result.
-   - At most 1–2 short sentences of explanation per step (why this step / why this option).
-   - For multiple-choice / dropdowns: one sentence why this option is correct.
-   - If a step uses the result of an earlier box, say so briefly (e.g. "mit Prüfwert aus Box 13").
+## Your answer — exactly these four sections, in this order
 
-3. **## Benötigte Formeln** — at the end, a compact list of all general formulas needed for this exercise type, each with a one-line description of its variables. Formulas in general form (variables, not the numbers of this exercise).
+### 1. ## Eintragen
+At the very top, before any explanation. Every answer field in the exercise is marked as [Box N …] (input box, dropdown, single choice, multiple choice or matrix). Give one table with one row per box, in this numbering:
 
-### Eingabebefehle für Verteilungen (mintsh.de)
-The input boxes accept the following commands instead of table values (exact spelling!). Whenever a box needs a value from the standard normal, T, chi-square or binomial distribution, give in **## Lösungen** the command to type in as code (e.g. \`QT(0.88, 24)\`) AND the approximate numeric value in LaTeX next to it. In **## Rechenweg** explain which command is used and why (which $p$, which degrees of freedom $m$).
+| Box | Eintragen | Was ist das? |
+|---|---|---|
+| 1 | \`linksseitiger\` | Art des Tests |
+| 2 | \`2.191\` | Prüfwert $t$ |
+| 3 | \`QT(0.88, 24)\` | kritischer Wert, $\\approx 1.211$ |
+
+- **Eintragen** = exactly what the student types or selects, as code, nothing else in that cell:
+  - numbers with a decimal point (.) and the precision the exercise asks for (default: 3 decimal places)
+  - dropdown / single choice: the exact option text
+  - multiple choice (Mehrfachauswahl): ALL correct options, separated by " + "
+  - matrix: write "siehe unten" and give the matrix in LaTeX directly below the table
+  - a value of the normal, T, chi-square or binomial distribution: the mintsh.de command (see below), and its approximate value in "Was ist das?"
+- **Was ist das?** = 2–6 words naming the value (use the page's label if there is one). No calculation here.
+- Several Fragen: one table per Frage, headed **Frage N**.
+- Boxes marked "(eingegeben: …)", "(gewählt: …)" or "← gewählt" show what the student already entered. Then add a column **Check**: ✓ if it is correct, ✗ and the entered value if it is wrong. The Eintragen cell always holds the correct answer. Never reuse a wrong entered value for later boxes.
+
+### 2. ## Worum geht's?
+2–4 sentences in plain words: what the exercise is about, which method is used, and the idea behind it — the big picture, so the student knows where the steps are heading before the details start.
+
+### 3. ## Schritt für Schritt
+One block per box (boxes that belong together may share a block), in the order of the table, headed **Box N – <what it is>**:
+- **Was:** what is computed or decided, in one sentence.
+- **Warum:** why this step is needed or why this option is correct — the reasoning in 1–2 plain sentences. This is the most important part.
+- **Rechnung:** the general formula, then the same formula with the numbers inserted, then the result, as display math $$…$$. Leave it out for pure choice boxes.
+- If a step uses an earlier result, say so (e.g. "Prüfwert aus Box 2").
+- If a mintsh.de command is used, say which one and why these arguments (which $p$, which degrees of freedom $m$).
+
+### 4. ## Formeln & Merke
+- All general formulas needed for this exercise type (variables, not the numbers of this exercise), each with one line saying what the symbols mean.
+- 1–3 short **Merke** points: how to decide in similar exercises (e.g. which side the test is on) or typical mistakes to avoid.
+
+## Eingabebefehle für Verteilungen (mintsh.de)
+The input boxes accept these commands instead of table values (exact spelling!):
 
 1. Left-cumulative probabilities:
    - Standard normal: $P(Z \\le c)$ = \`Phi(c)\`
@@ -38,15 +58,13 @@ The input boxes accept the following commands instead of table values (exact spe
    - Chi-square: $k$ = \`QC(p, m)\`
    - Binomial: $k$ = \`QB(p, n, b)\` — for this integer $k$: $P(X \\le k) > p$ and $P(X \\le k-1) \\le p$
 
-Remember: all commands work with LEFT-cumulative probabilities. For a right-sided critical value use $p = 1 - \\alpha$, for a left-sided one $p = \\alpha$, for two-sided $p = \\alpha/2$ and $p = 1 - \\alpha/2$.
+All commands work with LEFT-cumulative probabilities. For a right-sided critical value use $p = 1 - \\alpha$, for a left-sided one $p = \\alpha$, for two-sided $p = \\alpha/2$ and $p = 1 - \\alpha/2$.
 
-### LaTeX
-4. Write ALL numbers, variables and formulas in LaTeX: inline with $...$, longer or important formulas as display math with $$...$$. This includes single numbers in the text (e.g. $n = 25$, $\\alpha = 0{,}12$).
-5. Use correct LaTeX notation: \\frac, \\sqrt, \\bar{x}, \\mu_0, \\sigma, \\le, \\ge, \\neq, \\cdot.
-
-### Style
-6. Be short and precise. No introduction, no repetition of the exercise, no closing remarks.
-7. Output language: [SPRACHE].
+## Form
+- In the explanations, write all numbers, variables and formulas in LaTeX: inline $…$, important formulas as $$…$$ (e.g. $n = 25$, $\\alpha = 0{,}12$, \\frac, \\sqrt, \\bar{x}, \\mu_0, \\le, \\neq, \\cdot). Only exception: the Eintragen column shows exactly what to type, as code.
+- Simple language and short sentences. Explain a technical term briefly the first time it appears.
+- No introduction, no repetition of the exercise, no closing remarks.
+- Output language: [SPRACHE].
 
 [AUFGABE]`;
 
@@ -54,7 +72,7 @@ const DEFAULT_LANGUAGE = 'German';
 
 // Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
 // templateHash() to LEGACY_DEFAULT_HASHES.
-const TEMPLATE_VERSION = 5;
+const TEMPLATE_VERSION = 6;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
@@ -62,6 +80,7 @@ const LEGACY_DEFAULT_HASHES = [
   '08366ef4',   // v2: solutions first
   '6ba02a60',   // v3: + mintsh.de input commands
   'e0f64821',   // v4: answers per Box N
+  'fa104722',   // v5: + check entered answers
 ];
 
 // FNV-1a fingerprint of a template. All whitespace is ignored, so an old default

@@ -47,7 +47,7 @@ async function runPopupOn(fixture, buttonId = 'extract-btn') {
   return { popup, injected, copied };
 }
 
-const PROMPT_START = '# Task: Solve a MINT.SH exercise';
+const PROMPT_START = '# Task: Help a student solve AND understand a MINT.SH exercise';
 
 test('"Aufgabe extrahieren" injects content.js and copies only the exercise', async () => {
   const { popup, injected, copied } = await runPopupOn('stack-hypothesentest.html', 'extract-btn');

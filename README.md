@@ -20,7 +20,7 @@ The prompt includes:
 - Matrix input grids rendered as structured `n×m` grids
 - Interactive JSXGraph graphs decoded into human-readable line/point descriptions
 - Static STACK plots decoded from their alt-text formula lists
-- AI instructions: solutions for every box first, then a short Rechenweg, then the formulas needed — all numbers and formulas in LaTeX, plus the mintsh.de input commands for distributions (`Phi`, `QT`, `QC`, …)
+- AI instructions: a table of what to type into every box first, then the big picture, then each step with what and why, then the formulas — all math in LaTeX, plus the mintsh.de input commands for distributions (`Phi`, `QT`, `QC`, …)
 
 The AI rules are **never shown to you** — they're silently prepended when you copy or save, so the preview stays clean.
 
@@ -126,8 +126,8 @@ everything after it is what is asked.
 By default, every copied/saved prompt follows this format (fully editable in ⚙️ Settings):
 
 ```
-# Task: Solve a MINT.SH exercise — solutions first
-## Rules (follow strictly)
+# Task: Help a student solve AND understand a MINT.SH exercise
+## Your answer — exactly these four sections, in this order
 ...
 
 ## Exercise: Test 10. Übung (Hypothesentests) Aufgabe 2
@@ -141,10 +141,11 @@ By default, every copied/saved prompt follows this format (fully editable in ⚙
 
 The AI is instructed to respond with:
 
-- **## Lösungen** — the answer for every `Box N`, ready to type in, no explanation; answers you already entered are marked ✓ or ✗ (with the correct value)
-- **## Rechenweg** — one short step per box: formula with numbers inserted, result, 1–2 sentences why
-- **## Benötigte Formeln** — the general formulas for this exercise type
-- LaTeX for all numbers and formulas; mintsh.de input commands (`Phi(c)`, `QT(p, m)`, …) for distribution values
+- **## Eintragen** — a table at the very top: `Box | Eintragen | Was ist das?`. The Eintragen column holds exactly what you type or select (as code, decimal point, mintsh.de commands like `QT(0.88, 24)`); answers you already entered get a ✓ / ✗ check column
+- **## Worum geht's?** — 2–4 sentences: what the exercise is about and the idea behind the method
+- **## Schritt für Schritt** — per box: **Was** is computed, **Warum** (the reasoning), **Rechnung** (formula → numbers inserted → result)
+- **## Formeln & Merke** — the general formulas with what the symbols mean, plus 1–3 tips for similar exercises
+- LaTeX for all math in the explanations, simple language
 
 ---
 
