@@ -1,0 +1,19 @@
+meta: {"course":"10. Übung (Hypothesentests)","qno":"2"}
+
+===== 1 | Aufgabe =====
+Bundesweit wird an Hochschulen ein standardisierter Intelligenztest durchgeführt. Im Mittel haben Studierende demnach einen Intelligenzquotienten von ${117}$ bei einer Standardabweichung von ${6}$.
+Eine private Hochschule möchte mit einer Irrtumswahrscheinlichkeit von $\alpha={0.12}$ prüfen, ob ihre Studierenden mindestens den Bundesdurchschnitt erreichen. Sie führt deshalb mit ${25}$ zufällig ausgewählten Studierenden den Test durch, wobei sich ein mittlerer Intelligenzquotient von: $\overline{x}={115.8}$ ergab.
+----- Gefragt -----
+Welche Art von Test ist hier am besten geeignet?
+[Box 1 – Auswahl: zweiseitiger | linksseitiger | rechtsseitiger] [Box 2 – Auswahl: Hypothesen-Test | T-Test | Chiquadrat-Test] [Box 3 – Auswahl: zum Auftreten von Häufigkeiten bei voneinander unabhängigen Merkmalen | zur Eintrittswahrscheinlichkeit einer Binomialverteilten Zufallsgröße | zum Mittelwert einer Normalverteilten Zufallsgröße | zur Varianz einer Normalverteilten Zufallsgröße | zum Differenzen-Mittelwert bei unabhängigen Stichproben | zum Differenzen-Mittelwert bei abhängigen Stichproben | zum Auftreten von Häufigkeiten nach einer hypothetischen Verteilung]
+[Box 4 – Auswahl: eine Aussage über die Varianz(en) ist bei diesem Test nicht notwendig | bei bekannten Varianzen | bei unbekannten Varianzen, die aber gleich sind | bei bekannter Varianz | bei unbekannter Varianz | bei unbekannten Varianzen]
+Geben Sie die Nullhypothese an:
+[Box 5 – Auswahl: $\mu$ | $\sigma^2$ | $p_B$ | $\mu_{\overline{d}}$ | $\mu_{\overline{x}-\overline{y}}$] | [Box 6 – Auswahl: ≤ | ≥ | = | < | >] | [Box 7 – Auswahl: $\mu_0$ | $\sigma_0^2$ | $p_{B,0}$ | $\mu_{\overline{d},0}$ | $\mu_{\overline{x}-\overline{y},0}$] | $\quad\quad mit \quad\quad$ | [Box 8 – Auswahl: $\mu_0\;=$ | $\sigma_0^2\;=$ | $p_{B,0}\;=$ | $\mu_{\overline{d},0}\;=$ | $\mu_{\overline{x}-\overline{y},0}\;=$] | [Box 9: ___]
+Mit welcher Verteilungsfunktion können die kritischen Werte bestmöglich ermittelt werden?
+[Box 10 – Auswahl: Chiquadrat-Verteilung | Standardnormal-Verteilung | Binomial-Verteilung | T-Verteilung]
+Geben Sie die kritischen Werte aus dieser Verteilung und den Prüfwert an:
+linker Wert: | [Box 11: ___]
+rechter Wert: | [Box 12: ___]
+Prüfwert: | [Box 13: ___]
+Interpretieren Sie das Ergebnis:
+Somit wird die Nullhypothese [Box 14 – Auswahl: beibehalten | abgelehnt], da der Prüfwert [Box 15 – Auswahl: zwischen den | größergleich als der | größer als der | kleiner als der | kleinergleich als der] [Box 16 – Auswahl: rechte kritische Wert | beiden kritischen Werten | linke kritische Wert] ist.

@@ -1,0 +1,11 @@
+{
+  "name": "prompt-your-mint",
+  "private": true,
+  "description": "Chrome extension that turns mintsh.de exercises into AI prompts",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}

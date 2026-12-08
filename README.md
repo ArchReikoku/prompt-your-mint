@@ -16,11 +16,11 @@ Open any exercise on mintsh.de, click the extension, hit **Aufgabe extrahieren**
 
 The prompt includes:
 - The full exercise text with clean LaTeX (`$...$`) instead of raw MathJax HTML
-- Multiple-choice options extracted and listed separately
+- Every answer field numbered as `[Box N …]` (input box, dropdown, single/multiple choice, matrix), so the AI's answers map 1:1 to the fields on the page
 - Matrix input grids rendered as structured `n×m` grids
 - Interactive JSXGraph graphs decoded into human-readable line/point descriptions
 - Static STACK plots decoded from their alt-text formula lists
-- Strict AI instructions: formula first, values substituted, result, derivation note, graph visual check, verification checks, and exam prep tips
+- AI instructions: solutions for every box first, then a short Rechenweg, then the formulas needed — all numbers and formulas in LaTeX, plus the mintsh.de input commands for distributions (`Phi`, `QT`, `QC`, …)
 
 The AI rules are **never shown to you** — they're silently prepended when you copy or save, so the preview stays clean.
 
@@ -39,6 +39,9 @@ Click the gear icon to open **Einstellungen**, where you can:
 - **Reset to default** — restore the original template and language with one click.
 
 Your settings are saved automatically and persist across sessions (`chrome.storage`).
+The template is only stored once you actually edit it — otherwise you always get the
+latest default. If you use your own template and a newer default comes out, a dot on
+the gear and a notice in the settings tell you.
 
 ---
 
@@ -88,12 +91,16 @@ The extension is **inactive on all other sites** — the icon only becomes funct
 
 ## What gets extracted
 
+Each question on the page (Moodle `.que`) becomes one entry — also questions without any formula. Sidebar blocks such as "Hinweise" are ignored.
+
 | Element | How it's handled |
 |---|---|
 | LaTeX math | Extracted from `<script type="math/tex">` — clean source, not rendered HTML |
-| Multiple choice / radio buttons | Options collected into a `[Auswahloptionen]` list |
-| Text input boxes | Replaced with `___` placeholders |
-| Matrix input grids | Rendered as labeled `n×m` grids with row/column structure |
+| Text input boxes | `[Box N: ___]` |
+| Dropdowns | `[Box N – Auswahl: a \| b \| c]`, in place |
+| Radio buttons / checkboxes | `[Box N – Einfachauswahl]` / `[Box N – Mehrfachauswahl …]` with the options listed in place; inline inside formula tables |
+| Tables | One line per row, cells separated by `\|` |
+| Matrix input grids | `[Box N – Matrix n×m]` with one placeholder per cell |
 | JSXGraph interactive graphs | Decoded from the iframe `srcdoc` — lines, points, colors, input bindings |
 | Static STACK plot images | Decoded from alt-text — function list with legend labels and axis ranges |
 | "Diese Felder bitte ignorieren" blocks | Automatically suppressed |
@@ -105,27 +112,25 @@ The extension is **inactive on all other sites** — the icon only becomes funct
 By default, every copied/saved prompt follows this format (fully editable in ⚙️ Settings):
 
 ```
-# Task: Universal formulas for a MINT.SH exercise
+# Task: Solve a MINT.SH exercise — solutions first
 ## Rules (follow strictly)
 ...
 
-## Exercise: Test 4. Übung (...) Aufgabe 7
+## Exercise: Test 10. Übung (Hypothesentests) Aufgabe 2
 
 ### Exercise
 [exercise text]
 
 ### What is asked
-[what needs to be solved]
+[questions with [Box N …] fields]
 ```
 
 The AI is instructed to respond with:
 
-- A brief explanation of the mathematical idea per Teilaufgabe
-- Per input box: **Variablen** mapping, **Formel**, **Eingesetzt**, **Ergebnis**
-- No repeated explanations for identical steps (`*wie Box [X]*`)
-- A **Graphik-Check** section for graph exercises (Y-intercept, slope as p/q fraction, feasible region test point)
-- A **Verification** section (1–3 eye-checkable plausibility checks)
-- A **Prüfungsvorbereitung** section (related exam topics + extra true statements for multiple-choice)
+- **## Lösungen** — the answer for every `Box N`, ready to type in, no explanation
+- **## Rechenweg** — one short step per box: formula with numbers inserted, result, 1–2 sentences why
+- **## Benötigte Formeln** — the general formulas for this exercise type
+- LaTeX for all numbers and formulas; mintsh.de input commands (`Phi(c)`, `QT(p, m)`, …) for distribution values
 
 ---
 
@@ -142,8 +147,28 @@ prompt-your-mint/
 │   ├── icon16.png
 │   ├── icon48.png
 │   └── icon128.png
+├── tests/              # Snapshot + settings tests (Node, jsdom)
+│   ├── fixtures/       # Saved / hand-written question pages
+│   └── expected/       # Expected extraction output per fixture
 └── screenshots/        # README screenshots
 ```
+
+---
+
+## Tests
+
+The extension itself needs no build step. The tests need Node.js:
+
+```bash
+npm install
+npm test
+```
+
+Every page in `tests/fixtures/` is run through the extractor and compared with
+`tests/expected/<name>.txt`. After a deliberate change to the output, review the
+new output and accept it with `UPDATE=1 npm test` (PowerShell: `$env:UPDATE=1; npm test`).
+To cover a new question type, save the page into `tests/fixtures/` — keep only the
+question block (`.que`) and remove session keys and personal data first.
 
 ---
 

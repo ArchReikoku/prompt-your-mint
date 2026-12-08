@@ -1,0 +1,27 @@
+meta: {"course":"5. Übung (Wahrscheinlichkeit)","qno":"1, 2"}
+
+===== 1 | Aufgabe =====
+Eine Münze wird $n=10$-mal geworfen. Die Zufallsgröße $X$ zählt die Anzahl „Kopf“.
+----- Gefragt -----
+Welche Verteilung hat $X$?
+[Box 1 – Einfachauswahl]
+- Normalverteilung
+- Binomialverteilung
+Berechnen Sie $P(X=5)$: [Box 2: ___]
+Ist die Verteilung symmetrisch?
+[Box 3 – Einfachauswahl]
+- ja
+- nein
+Welche Aussagen sind richtig? (mehrere möglich)
+[Box 4 – Mehrfachauswahl, alle richtigen ankreuzen]
+- $E(X)=5$
+- $Var(X)=2.5$
+- $P(X=0)=0$
+
+===== 2 | Aufgabe =====
+
+----- Gefragt -----
+Gegeben ist die Matrix $A=\begin{pmatrix}1&2\\3&4\end{pmatrix}$. Bestimmen Sie $A^T$:
+[Box 1 – Matrix 2×2]
+Zeile 1: ___ ___
+Zeile 2: ___ ___

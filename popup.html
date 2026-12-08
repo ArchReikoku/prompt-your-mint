@@ -79,7 +79,7 @@
       <div id="no-exercise" class="state-msg hidden">
         <div class="state-icon">📭</div>
         <p>Keine Aufgabe auf dieser Seite gefunden.</p>
-        <p id="no-exercise-detail" class="hidden" style="font-size:11px;opacity:.7;word-break:break-word;margin-top:6px"></p>
+        <p id="no-exercise-detail" class="error-detail hidden"></p>
       </div>
     </div>
     </div><!-- /main-view -->
@@ -109,6 +109,11 @@
         <li><code class="tok">[TITEL]</code> <span>der automatisch erzeugte Titel der Aufgabe</span></li>
         <li><code class="tok">[SPRACHE]</code> <span>die oben gewählte Ausgabesprache</span></li>
       </ul>
+
+      <p id="tpl-outdated" class="notice hidden">
+        Es gibt eine neue Standardvorlage. „Auf Standard zurücksetzen“ übernimmt sie –
+        deine eigenen Änderungen an der Vorlage gehen dabei verloren.
+      </p>
 
       <div class="editor">
         <div class="editor-backdrop"><div id="tpl-highlights" class="editor-highlights"></div></div>

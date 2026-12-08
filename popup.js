@@ -6,18 +6,20 @@ const DEFAULT_TEMPLATE = `# Task: Solve a MINT.SH exercise — solutions first
 ## Rules (follow strictly)
 
 ### Order of the answer (exactly these three sections, in this order)
-1. **## Lösungen** — at the very top, BEFORE any explanation. List the final answer for EVERY box, dropdown and multiple-choice question, in the order they appear on the page, so the student can enter them directly:
-   - Dropdown / Auswahl: the exact option text, e.g. **Box 1:** linksseitiger
-   - Input box: the final value in LaTeX, e.g. **Linker Wert:** $-1.175$
-   - Use the labels from the page (e.g. "linker Wert", "Prüfwert") or number them Box 1, Box 2, … if there is no label.
+1. **## Lösungen** — at the very top, BEFORE any explanation. Every answer field in the exercise is marked as [Box N …] (input box, dropdown, single choice, multiple choice or matrix). List the final answer for EVERY box, one line per box, in this numbering, so the student can enter them directly:
+   - Add the page's label if there is one, e.g. **Box 11 (linker Wert):** $-1.175$
+   - Dropdown / single choice: the exact option text, e.g. **Box 1:** linksseitiger
+   - Multiple choice (Mehrfachauswahl): ALL correct options.
+   - Matrix: the full matrix in LaTeX.
+   - If a question has several Fragen, prefix the box with the Frage, e.g. **Frage 2, Box 1:**
    - Give numeric results with the precision the exercise expects (default: 3 decimal places), with a decimal point (.) because the input boxes expect it.
    - No explanations in this section — only the answers.
 
 2. **## Rechenweg** — the solution path step by step, in the same order as the Lösungen:
-   - One short step per box: what is computed, the formula with the given numbers inserted, the result.
+   - One short step per box (name it "Box N"): what is computed, the formula with the given numbers inserted, the result.
    - At most 1–2 short sentences of explanation per step (why this step / why this option).
    - For multiple-choice / dropdowns: one sentence why this option is correct.
-   - If a step uses the result of an earlier box, say so briefly (e.g. "mit Prüfwert aus Schritt 3").
+   - If a step uses the result of an earlier box, say so briefly (e.g. "mit Prüfwert aus Box 13").
 
 3. **## Benötigte Formeln** — at the end, a compact list of all general formulas needed for this exercise type, each with a one-line description of its variables. Formulas in general form (variables, not the numbers of this exercise).
 
@@ -49,8 +51,32 @@ Remember: all commands work with LEFT-cumulative probabilities. For a right-side
 
 const DEFAULT_LANGUAGE = 'German';
 
-// Live settings (loaded from chrome.storage.local, falling back to defaults)
-const settings = { template: DEFAULT_TEMPLATE, language: DEFAULT_LANGUAGE };
+// Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
+// templateHash() to LEGACY_DEFAULT_HASHES.
+const TEMPLATE_VERSION = 4;
+// Fingerprints of earlier default templates. A stored template that matches one of
+// these was never edited by the user, so it is dropped and the current default is used.
+const LEGACY_DEFAULT_HASHES = [
+  'ce8dd741',   // v1: original "Universal formulas" template
+  '02ab9e72',   // v2: solutions first
+  'a28425a0',   // v3: + mintsh.de input commands
+];
+
+// FNV-1a fingerprint of a template (line endings and outer whitespace ignored)
+function templateHash(s) {
+  s = s.replace(/\r\n/g, '\n').trim();
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+// Live settings (loaded from chrome.storage.local, falling back to defaults).
+// The template is only stored when the user customized it, so default updates
+// reach everyone else automatically. templateBase: the default version a custom
+// template was written for; below TEMPLATE_VERSION a notice is shown until reset.
+const settings = { template: DEFAULT_TEMPLATE, language: DEFAULT_LANGUAGE, templateBase: TEMPLATE_VERSION };
+const templateOutdated = () =>
+  settings.template !== DEFAULT_TEMPLATE && settings.templateBase < TEMPLATE_VERSION;
 
 // Builds the exercise body that the user sees in the preview box (no rules)
 function buildExerciseBody(title, exercises) {
@@ -58,7 +84,7 @@ function buildExerciseBody(title, exercises) {
   let md = `## Exercise: ${taskTitle}\n`;
 
   exercises.forEach((ex, i) => {
-    if (exercises.length > 1) md += `\n---\n### Teilaufgabe ${i + 1}\n`;
+    if (exercises.length > 1) md += `\n---\n### Frage ${ex.qno || i + 1}\n`;
     md += `\n### Exercise\n\n${ex.exercise.trim()}\n`;
     if (ex.asked.trim()) md += `\n### What is asked\n\n${ex.asked.trim()}\n`;
   });
@@ -85,15 +111,31 @@ async function getCurrentTab() {
 // ── Settings persistence ──
 async function loadSettings() {
   try {
-    const stored = await chrome.storage.local.get(['pym_template', 'pym_language']);
-    if (typeof stored.pym_template === 'string') settings.template = stored.pym_template;
+    const stored = await chrome.storage.local.get(['pym_template', 'pym_template_version', 'pym_language']);
     if (typeof stored.pym_language === 'string') settings.language = stored.pym_language;
+
+    const tpl = stored.pym_template;
+    if (typeof tpl === 'string') {
+      const hash = templateHash(tpl);
+      if (hash === templateHash(DEFAULT_TEMPLATE) || LEGACY_DEFAULT_HASHES.includes(hash)) {
+        // An unedited (old) default → forget it, use the current default
+        await chrome.storage.local.remove(['pym_template', 'pym_template_version']);
+      } else {
+        settings.template = tpl;
+        settings.templateBase = stored.pym_template_version || 0;
+      }
+    }
   } catch (e) { /* storage unavailable — keep defaults */ }
 }
 
 function saveSettings() {
   try {
-    chrome.storage.local.set({ pym_template: settings.template, pym_language: settings.language });
+    chrome.storage.local.set({ pym_language: settings.language });
+    if (templateHash(settings.template) === templateHash(DEFAULT_TEMPLATE)) {
+      chrome.storage.local.remove(['pym_template', 'pym_template_version']);
+    } else {
+      chrome.storage.local.set({ pym_template: settings.template, pym_template_version: settings.templateBase });
+    }
   } catch (e) { /* ignore */ }
 }
 
@@ -137,10 +179,19 @@ function initSettingsPanel(onChange) {
     savedTimer = setTimeout(() => savedMsg.classList.remove('show'), 1100);
   }
 
+  // "New default template available" notice (settings view + dot on the gear)
+  const notice = document.getElementById('tpl-outdated');
+  function updateNotice() {
+    const outdated = templateOutdated();
+    notice.classList.toggle('hidden', !outdated);
+    gear.classList.toggle('has-notice', outdated);
+  }
+
   // Reflect current settings into the controls
   langSel.value  = settings.language;
   tplInput.value = settings.template;
   renderHighlights();
+  updateNotice();
 
   gear.addEventListener('click', () => {
     mainView.classList.add('hidden');
@@ -160,17 +211,18 @@ function initSettingsPanel(onChange) {
   tplInput.addEventListener('input', () => {
     settings.template = tplInput.value;
     renderHighlights();
-    saveSettings(); flashSaved(); onChange();
+    saveSettings(); flashSaved(); onChange(); updateNotice();
   });
   tplInput.addEventListener('scroll', syncScroll);
 
   resetBtn.addEventListener('click', () => {
     settings.template = DEFAULT_TEMPLATE;
+    settings.templateBase = TEMPLATE_VERSION;
     settings.language = DEFAULT_LANGUAGE;
     tplInput.value = DEFAULT_TEMPLATE;
     langSel.value  = DEFAULT_LANGUAGE;
     renderHighlights();
-    saveSettings(); flashSaved(); onChange();
+    saveSettings(); flashSaved(); onChange(); updateNotice();
   });
 }
 

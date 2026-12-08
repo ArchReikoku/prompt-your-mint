@@ -1,0 +1,10 @@
+meta: {"course":"7. Übung (Lineare Optimierung)","qno":"4"}
+
+===== 1 | Aufgabe =====
+Zeichnen Sie die Gerade $x_2 = 2 - x_1$ ein.
+[JSXGraph Interaktiv — x1: -1 bis 5, x2: -1 bis 5
+Jede Linie wird durch 2 Punkte definiert (per Drag positionieren):
+• g1 (blue): Punkt A [0, 1] → Eingabe ansp1 | Punkt B [1, 1] → Eingabe ansp2
+Tipp: Platziere Punkt A am Y-Achsenabschnitt (x1=0) und Punkt B an einem weiteren Punkt der berechneten Gerade.]
+----- Gefragt -----
+Geben Sie den Schnittpunkt mit der $x_2$-Achse an: [Box 1: ___]

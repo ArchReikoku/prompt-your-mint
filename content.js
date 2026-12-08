@@ -99,175 +99,215 @@ function normalizeLatex(text) {
     .replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `$$${m.trim()}$$`);
 }
 
-function extractExercise() {
-  // Only look inside the question text — sidebar blocks (e.g. "Hinweise" with the
-  // input-syntax table) also use the MathJax filter and must not be picked up.
-  const scopes = Array.from(document.querySelectorAll('.que .formulation'));
-  const all = scopes.length
-    ? scopes.flatMap(s => Array.from(s.querySelectorAll('.filter_mathjaxloader_equation')))
-    : Array.from(document.querySelectorAll('.filter_mathjaxloader_equation'));
-  if (!all.length) return null;
+// Text of the label that belongs to a radio/checkbox input (inside `root`)
+function optionLabel(input, root) {
+  let label = null;
+  if (input.nextElementSibling?.tagName === 'LABEL') label = input.nextElementSibling;
+  if (!label && input.id) {
+    label = Array.from(root.querySelectorAll('label')).find(l => l.getAttribute('for') === input.id) || null;
+  }
+  const labelledBy = input.getAttribute('aria-labelledby');
+  if (!label && labelledBy) {
+    label = Array.from(root.querySelectorAll('[id]')).find(e => e.id === labelledBy) || null;
+  }
+  if (!label) label = input.closest('label') || input.parentElement;
+  return label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
+}
 
-  // Only outermost containers — radio-option math lives in nested ones
-  const containers = all.filter(
-    el => !el.parentElement.closest('.filter_mathjaxloader_equation')
-  );
-  if (!containers.length) return null;
-
-  const results = [];
-
-  containers.forEach((container) => {
-    const clone = container.cloneNode(true);
-
-    // 1. Replace .nolink spans with raw LaTeX from their <script type="math/tex">
-    clone.querySelectorAll('.nolink').forEach(nl => {
-      const script = nl.querySelector('script[type="math/tex"]');
-      nl.replaceWith(document.createTextNode(
-        script ? `$${script.textContent.trim()}$` : nl.textContent
-      ));
-    });
-
-    // 2. Strip MathJax preview / feedback noise
-    clone.querySelectorAll('.stackinputfeedback, .MathJax_Preview, .MathJax').forEach(el => el.remove());
-
-    // 3. JSXGraph interactive iframes → structured description parsed from srcdoc JS
-    clone.querySelectorAll('div[id^="stack-iframe-holder"]').forEach(holder => {
-      const iframe = holder.querySelector('iframe[srcdoc]');
-      if (!iframe) { holder.remove(); return; }
-      const desc = parseJSXGraphSrcdoc(iframe.getAttribute('srcdoc'));
-      holder.replaceWith(document.createTextNode('\n' + desc + '\n'));
-    });
-
-    // Remove "Diese Felder bitte ignorieren" blocks — these are ansp* inputs that are
-    // coordinate pass-throughs bound to the JSXGraph iframe, not real answer boxes
-    clone.querySelectorAll('p, div, span').forEach(el => {
-      if (/ignorier/i.test(el.textContent) && el.querySelector('input[name^="ansp"]')) {
-        el.remove();
-      }
-    });
-    clone.querySelectorAll('input[name^="ansp"]').forEach(el => el.remove());
-
-    // 4. Static STACK plot images → formula list extracted from alt text
-    clone.querySelectorAll('img[src*="stackplot"], img[src*="plot.php"]').forEach(img => {
-      const alt = img.alt || '';
-      const fnMatch     = alt.match(/plot of \[([^\]]+)\]/);
-      const legendMatch = alt.match(/legend,([^\]]+)\]/);
-      const xMatch      = alt.match(/\[x[\w\d]+,([^,]+),([^\]]+)\]/);
-      const yMatch      = alt.match(/\[y,([^,]+),([^\]]+)\]/);
-
-      let desc = '[Graph';
-      if (fnMatch) {
-        const fns    = fnMatch[1].split(',').map(s => s.trim());
-        const labels = legendMatch
-          ? legendMatch[1].replace(/"/g, '').split(',').map(s => s.trim())
-          : fns.map((_, i) => String(i + 1));
-        desc += ` — Funktionen: ${fns.map((f, i) => `${labels[i] ?? i}: ${f}`).join(', ')}`;
-      }
-      if (xMatch) desc += ` | x-Achse: ${xMatch[1]}–${xMatch[2]}`;
-      if (yMatch) desc += ` | y-Achse: ${yMatch[1]}–${yMatch[2]}`;
-      desc += ']';
-      img.replaceWith(document.createTextNode('\n' + desc + '\n'));
-    });
-
-    // 5. Matrix input tables → structured grid placeholder (before generic input sweep)
-    clone.querySelectorAll('.matrixnobrackets, table.matrixtable').forEach(el => {
-      const table = el.tagName === 'TABLE' ? el : el.querySelector('table.matrixtable');
-      if (!table) return;
-      const grid = Array.from(table.querySelectorAll('tr'))
-        .map(tr => Array.from(tr.querySelectorAll('input[data-stack-input-type="matrix"]')))
-        .filter(row => row.length > 0);
-      if (!grid.length) return;
-      const nRows = grid.length;
-      const nCols = Math.max(...grid.map(r => r.length));
-      const containerId = table.id || '';
-      const ansLabel = (containerId.match(/_(ans\w+)_container/) || [])[1] || 'Matrix';
-      const gridText = grid.map((row, r) =>
-        '  Zeile ' + (r + 1) + ': ' + row.map(() => '___').join('  ')
-      ).join('\n');
-      const target = el.closest('.matrixnobrackets') || el;
-      target.replaceWith(document.createTextNode(
-        `\n[Matrix-Eingabe ${nRows}×${nCols} (${ansLabel}):\n${gridText}]\n`
-      ));
-    });
-
-    // 6a. Radio groups placed inside a table cell are part of a formula row
-    //     (e.g. "H0: [μ|σ²|…] [≤|≥|…] [μ0|…] mit … = ___") → render inline in place
-    const inlineGroups = new Map();
-    clone.querySelectorAll('td input[type="radio"]').forEach(input => {
-      const key = input.name || input.id;
-      if (!inlineGroups.has(key)) inlineGroups.set(key, []);
-      inlineGroups.get(key).push(input);
-    });
-    inlineGroups.forEach(inputs => {
-      const opts = inputs.map(input => {
-        const label = input.nextElementSibling?.tagName === 'LABEL'
-          ? input.nextElementSibling
-          : input.closest('label') || input.parentElement;
-        return label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
-      }).filter(t => t);
-      const holder = inputs[0].closest('.answer') || inputs[0].closest('td');
-      holder.replaceWith(document.createTextNode(` [Auswahl: ${opts.join(' | ')}] `));
-    });
-
-    // 6b. Remaining radio/checkbox options → remove wrapper row, collect option text
-    const radioOptions = [];
-    clone.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
-      const label = input.nextElementSibling?.tagName === 'LABEL'
-        ? input.nextElementSibling
-        : input.closest('label') || input.parentElement;
-      const text = label ? label.textContent.replace(/\s+/g, ' ').trim() : '';
-      if (text) radioOptions.push(text);
-      const wrapper = input.parentElement;
-      if (wrapper && wrapper !== clone) wrapper.remove();
-      else input.remove();
-    });
-
-    // 7. Select dropdowns → inline marker
-    clone.querySelectorAll('select').forEach(sel => {
-      const opts = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
-      sel.replaceWith(document.createTextNode(` [Auswahl: ${opts.join(' | ')}] `));
-    });
-
-    // 8. Remaining scalar text inputs → placeholder
-    clone.querySelectorAll('input[type="text"]').forEach(input => {
-      input.replaceWith(document.createTextNode(' ___ '));
-    });
-
-    // 9. Walk DOM → text with proper line breaks
-    let rawText = normalizeLatex(domToText(clone))
-      .replace(/[ \t]+/g, ' ')
-      .replace(/\n[ \t]+/g, '\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/\] ([,.;:])/g, ']$1')
-      .trim();
-
-    // 10. Append radio options
-    if (radioOptions.length) {
-      rawText += '\n\n[Auswahloptionen]\n' + radioOptions.map(t => `- ${normalizeLatex(t)}`).join('\n');
-    }
-
-    // 11. Split exercise body vs "what is asked"
-    const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-    const askedKeywords = [
-      'berechnen', 'bestimmen', 'geben sie an', 'geben sie', 'ermitteln',
-      'zeigen sie', 'lösen', 'stellen sie', 'gib an', 'schreiben sie',
-      'falls die vektoren', 'falls die', 'interpretieren sie'
-    ];
-
-    let exerciseLines = [], askedLines = [], inAsked = false;
-    lines.forEach(line => {
-      const lower = line.toLowerCase();
-      // A line ending in "?" (e.g. "Welche Art von Test …?") also starts the questions
-      if (!inAsked && (askedKeywords.some(k => lower.includes(k)) || /\?\s*$/.test(line))) inAsked = true;
-      (inAsked ? askedLines : exerciseLines).push(line);
-    });
-
-    const exerciseText = exerciseLines.join('\n').trim();
-    const askedText    = askedLines.join('\n').trim();
-    if (!exerciseText && !askedText) return;
-
-    results.push({ exercise: exerciseText, asked: askedText });
+// Number every answer box of one question in page order. Radio buttons with the
+// same name, checkboxes of one group and all cells of a matrix share one number.
+function numberBoxes(root) {
+  const boxOf = new Map();
+  let next = 0, single = 0;
+  root.querySelectorAll('input, select, textarea').forEach(el => {
+    if (el.tagName === 'INPUT' && /^(hidden|submit|button|image|reset)$/.test(el.type)) return;
+    let key;
+    const matrix = el.closest('table.matrixtable');
+    if (matrix)                     key = 'm:' + (matrix.id || el.name.replace(/_sub_.*$/, ''));
+    else if (el.type === 'radio')    key = 'r:' + el.name;
+    else if (el.type === 'checkbox') key = 'c:' + el.name.replace(/_?\d+$/, '');
+    else                             key = 's:' + (++single);
+    if (!boxOf.has(key)) boxOf.set(key, ++next);
+    el.dataset.pymBox = String(boxOf.get(key));
   });
+}
+
+// Turn one question (.formulation, or a MathJax container on non-quiz pages)
+// into { exercise, asked }
+function extractQuestion(root) {
+  const clone = root.cloneNode(true);
+
+  // 1. Math → raw LaTeX: .nolink spans and any remaining MathJax <script>
+  clone.querySelectorAll('.nolink').forEach(nl => {
+    const script = nl.querySelector('script[type^="math/tex"]');
+    nl.replaceWith(document.createTextNode(
+      script ? `$${script.textContent.trim()}$` : nl.textContent
+    ));
+  });
+  clone.querySelectorAll('script[type^="math/tex"]').forEach(s => {
+    const d = /mode=display/.test(s.type) ? '$$' : '$';
+    s.replaceWith(document.createTextNode(`${d}${s.textContent.trim()}${d}`));
+  });
+
+  // 2. Strip MathJax rendering, feedback, screen-reader-only text and buttons
+  clone.querySelectorAll([
+    '.MathJax_Preview', '.MathJax', '.MathJax_Display', '.MJX_Assistive_MathML',
+    '.stackinputfeedback', '.validationerror', '.accesshide', '.sr-only',
+    '.im-controls', 'input[type="hidden"]', 'script', 'style', 'button'
+  ].join(',')).forEach(el => el.remove());
+
+  // 3. JSXGraph interactive iframes → structured description parsed from srcdoc JS
+  clone.querySelectorAll('div[id^="stack-iframe-holder"]').forEach(holder => {
+    const iframe = holder.querySelector('iframe[srcdoc]');
+    if (!iframe) { holder.remove(); return; }
+    const desc = parseJSXGraphSrcdoc(iframe.getAttribute('srcdoc'));
+    holder.replaceWith(document.createTextNode('\n' + desc + '\n'));
+  });
+
+  // Remove "Diese Felder bitte ignorieren" blocks — these are ansp* inputs that are
+  // coordinate pass-throughs bound to the JSXGraph iframe, not real answer boxes
+  // (names are "ansp1", "ansp2", … with Moodle's "q123:4_" prefix; NOT e.g. "anspr")
+  const isPointInput = el => /(^|_)ansp\d+$/.test(el.name || '');
+  // Only the innermost matching element — its ancestors (up to the whole question)
+  // also "contain" the text and must stay
+  const ignoreBlocks = Array.from(clone.querySelectorAll('p, div, span')).filter(el =>
+    /ignorier/i.test(el.textContent) && Array.from(el.querySelectorAll('input')).some(isPointInput));
+  ignoreBlocks
+    .filter(el => !ignoreBlocks.some(other => other !== el && el.contains(other)))
+    .forEach(el => el.remove());
+  clone.querySelectorAll('input').forEach(el => { if (isPointInput(el)) el.remove(); });
+
+  // 4. Static STACK plot images → formula list extracted from alt text
+  clone.querySelectorAll('img[src*="stackplot"], img[src*="plot.php"]').forEach(img => {
+    const alt = img.alt || '';
+    const fnMatch     = alt.match(/plot of \[([^\]]+)\]/);
+    const legendMatch = alt.match(/legend,([^\]]+)\]/);
+    const xMatch      = alt.match(/\[x[\w\d]+,([^,]+),([^\]]+)\]/);
+    const yMatch      = alt.match(/\[y,([^,]+),([^\]]+)\]/);
+
+    let desc = '[Graph';
+    if (fnMatch) {
+      const fns    = fnMatch[1].split(',').map(s => s.trim());
+      const labels = legendMatch
+        ? legendMatch[1].replace(/"/g, '').split(',').map(s => s.trim())
+        : fns.map((_, i) => String(i + 1));
+      desc += ` — Funktionen: ${fns.map((f, i) => `${labels[i] ?? i}: ${f}`).join(', ')}`;
+    }
+    if (xMatch) desc += ` | x-Achse: ${xMatch[1]}–${xMatch[2]}`;
+    if (yMatch) desc += ` | y-Achse: ${yMatch[1]}–${yMatch[2]}`;
+    desc += ']';
+    img.replaceWith(document.createTextNode('\n' + desc + '\n'));
+  });
+
+  // 5. Give every remaining answer box its number ([Box N …])
+  numberBoxes(clone);
+
+  // 6. Matrix input tables → one box with a grid of placeholders
+  clone.querySelectorAll('table.matrixtable').forEach(table => {
+    const grid = Array.from(table.querySelectorAll('tr'))
+      .map(tr => Array.from(tr.querySelectorAll('input')))
+      .filter(row => row.length > 0);
+    if (!grid.length) return;
+    const box  = grid[0][0].dataset.pymBox;
+    const cols = Math.max(...grid.map(r => r.length));
+    const rows = grid.map((row, r) => `Zeile ${r + 1}: ` + row.map(() => '___').join('  ')).join('\n');
+    const target = table.closest('.matrixnobrackets') || table;
+    target.replaceWith(document.createTextNode(
+      `\n[Box ${box} – Matrix ${grid.length}×${cols}]\n${rows}\n`
+    ));
+  });
+
+  // 7. Radio / checkbox groups. Inside a table cell they are part of a formula
+  //    row (e.g. "H0: [μ|σ²] [≤|≥] [μ0] mit … = ___") → inline; otherwise a list
+  //    in place of the options.
+  const groups = new Map();
+  clone.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
+    const box = input.dataset.pymBox;
+    if (!groups.has(box)) groups.set(box, []);
+    groups.get(box).push(input);
+  });
+  groups.forEach((inputs, box) => {
+    const opts = inputs.map(i => normalizeLatex(optionLabel(i, clone))).filter(t => t);
+    const multi = inputs[0].type === 'checkbox';
+    const holder = inputs[0].closest('.answer');
+    const holderOk = holder && inputs.every(i => holder.contains(i));
+
+    if (inputs[0].closest('td')) {
+      const text = ` [Box ${box} – Auswahl: ${opts.join(' | ')}] `;
+      (holderOk ? holder : inputs[0].closest('td')).replaceWith(document.createTextNode(text));
+      return;
+    }
+    const kind = multi ? 'Mehrfachauswahl, alle richtigen ankreuzen' : 'Einfachauswahl';
+    const text = `\n[Box ${box} – ${kind}]\n` + opts.map(o => `- ${o}`).join('\n') + '\n';
+    if (holderOk) { holder.replaceWith(document.createTextNode(text)); return; }
+    inputs.forEach((input, i) => {
+      const wrapper = input.parentElement && input.parentElement !== clone ? input.parentElement : input;
+      if (i === 0) wrapper.replaceWith(document.createTextNode(text));
+      else wrapper.remove();
+    });
+  });
+
+  // 8. Dropdowns → inline choice
+  clone.querySelectorAll('select').forEach(sel => {
+    const opts = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
+    sel.replaceWith(document.createTextNode(` [Box ${sel.dataset.pymBox} – Auswahl: ${opts.join(' | ')}] `));
+  });
+
+  // 9. Remaining text inputs / text areas → placeholder
+  clone.querySelectorAll('input, textarea').forEach(input => {
+    input.replaceWith(document.createTextNode(` [Box ${input.dataset.pymBox}: ___] `));
+  });
+
+  // 10. Walk DOM → text with proper line breaks
+  const rawText = normalizeLatex(domToText(clone))
+    .replace(/[^\S\n]+/g, ' ')          // incl. &nbsp;
+    .replace(/\n /g, '\n')
+    .replace(/ \n/g, '\n')
+    .replace(/\] ([,.;:])/g, ']$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  // 11. Split exercise body vs "what is asked"
+  const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  const askedKeywords = [
+    'berechnen', 'bestimmen', 'geben sie an', 'geben sie', 'ermitteln',
+    'zeigen sie', 'lösen', 'stellen sie', 'gib an', 'schreiben sie',
+    'falls die vektoren', 'falls die', 'interpretieren sie'
+  ];
+
+  let exerciseLines = [], askedLines = [], inAsked = false;
+  lines.forEach(line => {
+    const lower = line.toLowerCase();
+    // A line ending in "?" (e.g. "Welche Art von Test …?") also starts the questions
+    if (!inAsked && (askedKeywords.some(k => lower.includes(k)) || /\?\s*$/.test(line))) inAsked = true;
+    (inAsked ? askedLines : exerciseLines).push(line);
+  });
+
+  const exercise = exerciseLines.join('\n').trim();
+  const asked    = askedLines.join('\n').trim();
+  if (!exercise && !asked) return null;
+  return { exercise, asked };
+}
+
+function extractExercise() {
+  // Quiz pages: one entry per question (.que), read from its question text only.
+  // This also skips sidebar blocks such as "Hinweise" and works for questions
+  // without any formula (the MathJax filter does not wrap those).
+  const formulations = Array.from(document.querySelectorAll('.que .formulation'));
+
+  let roots = formulations;
+  if (!roots.length) {
+    // Other pages: fall back to the outermost MathJax filter containers
+    roots = Array.from(document.querySelectorAll('.filter_mathjaxloader_equation'))
+      .filter(el => !el.parentElement.closest('.filter_mathjaxloader_equation'));
+  }
+
+  const results = roots.map(root => {
+    const q = extractQuestion(root);
+    if (!q) return null;
+    const qno = root.closest('.que')?.querySelector('.qno')?.textContent.trim();
+    return qno ? { ...q, qno } : q;
+  }).filter(Boolean);
 
   return results.length ? results : null;
 }
@@ -275,10 +315,11 @@ function extractExercise() {
 // Pull the page metadata used to auto-name the prompt
 function extractMeta() {
   const courseEl = document.querySelector('h1.h2.mb-0');
-  const qnoEl    = document.querySelector('.qno');
+  const qnos = Array.from(document.querySelectorAll('.que .qno'))
+    .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
   const course = courseEl ? courseEl.textContent.replace(/\s+/g, ' ').trim() : '';
-  const qno    = qnoEl    ? qnoEl.textContent.replace(/\s+/g, ' ').trim()    : '';
-  return { course, qno };
+  return { course, qno: qnos.join(', ') };
 }
 
 // Guard: the popup may inject this script again if it was not loaded in the tab
