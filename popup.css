@@ -16,7 +16,7 @@
   --mint-wash:    #e9f6f0;   /* accent background */
   --mint-wash-2:  #d6ede3;   /* accent background, hover */
   --on-mint:      #ffffff;   /* text on the primary button */
-  --rand:         #e8927c;   /* coral margin line ("Rand") */
+  --warn:         #e8927c;   /* coral: notice border, dot on the gear */
   --notice-bg:    #fdf1ed;
   --toast-bg:     #16243a;
   --toast-ink:    #ffffff;
@@ -36,7 +36,7 @@
   --mint-wash:    #173a2f;
   --mint-wash-2:  #1f4a3b;
   --on-mint:      #ffffff;
-  --rand:         #c9735f;
+  --warn:         #c9735f;
   --notice-bg:    #3a2520;
   --toast-bg:     #e2e9ef;
   --toast-ink:    #12191f;
@@ -52,19 +52,7 @@ body {
 
 .container {
   position: relative;
-  padding: 16px 18px 18px 26px;   /* extra left padding clears the Rand line */
-}
-
-/* The vertical margin line German notebooks have on the left */
-.container::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 18px;
-  width: 1.5px;
-  background: var(--rand);
-  opacity: 0.55;
+  padding: 16px 18px 18px;
 }
 
 /* ── Header ── */
@@ -143,7 +131,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--rand);
+  background: var(--warn);
   border: 1.5px solid var(--surface);
 }
 
@@ -154,7 +142,7 @@ body {
   line-height: 1.45;
   color: var(--ink);
   background: var(--notice-bg);
-  border: 1px solid var(--rand);
+  border: 1px solid var(--warn);
   border-radius: var(--radius);
 }
 
