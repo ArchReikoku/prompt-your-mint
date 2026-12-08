@@ -2,13 +2,18 @@
 //   [AUFGABE]  → the exercise body extracted from the page (buildExerciseBody)
 //   [TITEL]    → the auto-generated title
 //   [SPRACHE]  → the output language chosen in settings
-const DEFAULT_TEMPLATE = `# Task: Help a student solve AND understand a MINT.SH exercise
+const DEFAULT_TEMPLATE = `# Task: Help a student solve AND understand a MINT.SH exercise — [TITEL]
 
 The student wants two things:
 1. See at a glance what to type into each answer field.
 2. Understand what they are doing and why — they are learning this topic, so explain like a good tutor, not like a textbook.
 
-## Your answer — exactly these four sections, in this order
+## Your answer — a title line, then exactly these four sections, in this order
+
+### Title line
+The very first line of your answer, nothing before it: the test number and the exercise (Aufgabe) number from the exercise title "[TITEL]", plus the topic in 1–3 words, as a heading, e.g.
+# Test 10 – Aufgabe 2 · Hypothesentest
+The student finds this chat by this line later, so always write it in exactly this form.
 
 ### 1. ## Eintragen
 At the very top, before any explanation. Every answer field in the exercise is marked as [Box N …] (input box, dropdown, single choice, multiple choice or matrix). Give one table with one row per box, in this numbering:
@@ -72,7 +77,7 @@ const DEFAULT_LANGUAGE = 'German';
 
 // Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
 // templateHash() to LEGACY_DEFAULT_HASHES.
-const TEMPLATE_VERSION = 6;
+const TEMPLATE_VERSION = 7;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
@@ -81,6 +86,7 @@ const LEGACY_DEFAULT_HASHES = [
   '6ba02a60',   // v3: + mintsh.de input commands
   'e0f64821',   // v4: answers per Box N
   'fa104722',   // v5: + check entered answers
+  '0a31a889',   // v6: input table, what and why per step
 ];
 
 // FNV-1a fingerprint of a template. All whitespace is ignored, so an old default

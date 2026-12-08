@@ -126,8 +126,8 @@ everything after it is what is asked.
 By default, every copied/saved prompt follows this format (fully editable in ⚙️ Settings):
 
 ```
-# Task: Help a student solve AND understand a MINT.SH exercise
-## Your answer — exactly these four sections, in this order
+# Task: Help a student solve AND understand a MINT.SH exercise — Test 10. Übung (Hypothesentests) Aufgabe 2
+## Your answer — a title line, then exactly these four sections, in this order
 ...
 
 ## Exercise: Test 10. Übung (Hypothesentests) Aufgabe 2
@@ -141,7 +141,8 @@ By default, every copied/saved prompt follows this format (fully editable in ⚙
 
 The AI is instructed to respond with:
 
-- **## Eintragen** — a table at the very top: `Box | Eintragen | Was ist das?`. The Eintragen column holds exactly what you type or select (as code, decimal point, mintsh.de commands like `QT(0.88, 24)`); answers you already entered get a ✓ / ✗ check column
+- **Title line** — `# Test 10 – Aufgabe 2 · Hypothesentest`, so you find the chat again in the chat list
+- **## Eintragen** — a table right below: `Box | Eintragen | Was ist das?`. The Eintragen column holds exactly what you type or select (as code, decimal point, mintsh.de commands like `QT(0.88, 24)`); answers you already entered get a ✓ / ✗ check column
 - **## Worum geht's?** — 2–4 sentences: what the exercise is about and the idea behind the method
 - **## Schritt für Schritt** — per box: **Was** is computed, **Warum** (the reasoning), **Rechnung** (formula → numbers inserted → result)
 - **## Formeln & Merke** — the general formulas with what the symbols mean, plus 1–3 tips for similar exercises
