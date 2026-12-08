@@ -36,12 +36,15 @@ Click the gear icon to open **Einstellungen**, where you can:
   | `[TITEL]` | the auto-generated exercise title |
   | `[SPRACHE]` | the output language set above |
 
-- **Reset to default** — restore the original template and language with one click.
+- **Standardvorlage laden** — puts the current default template into the editor, ready to adjust. Your own template is kept as a backup: **Wiederherstellen** brings it back.
+- **Alles zurücksetzen** — default template and default language.
 
+A status line above the editor says whether you use the current default or your own template.
 Your settings are saved automatically and persist across sessions (`chrome.storage`).
 The template is only stored once you actually edit it — otherwise you always get the
-latest default. If you use your own template and a newer default comes out, a dot on
-the gear and a notice in the settings tell you.
+latest default. Old defaults are recognized and replaced automatically (also if only
+spaces or line breaks were changed). If you use your own template and a newer default
+comes out, a dot on the gear and a notice in the settings tell you.
 
 ---
 

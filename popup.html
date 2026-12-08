@@ -127,9 +127,26 @@
       </ul>
 
       <p id="tpl-outdated" class="notice hidden">
-        Es gibt eine neue Standardvorlage. „Auf Standard zurücksetzen“ übernimmt sie –
-        deine eigenen Änderungen an der Vorlage gehen dabei verloren.
+        Es gibt eine neue Standardvorlage. „Standardvorlage laden“ übernimmt sie –
+        deine bisherige Vorlage kannst du danach mit „Wiederherstellen“ zurückholen.
       </p>
+
+      <p id="tpl-status" class="tpl-status"></p>
+      <div class="tpl-actions">
+        <button id="load-default-btn" class="btn-secondary" title="Die aktuelle Standardvorlage in das Feld laden – danach kannst du sie anpassen">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 2 V10 M4.5 6.5 L8 10 L11.5 6.5 M3 13.5 H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Standardvorlage laden
+        </button>
+        <button id="restore-tpl-btn" class="btn-secondary hidden" title="Deine vorherige eigene Vorlage zurückholen">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M3 8 a5 5 0 1 1 1.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            <path d="M3 4 V8 H7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+          Wiederherstellen
+        </button>
+      </div>
 
       <div class="editor">
         <div class="editor-backdrop"><div id="tpl-highlights" class="editor-highlights"></div></div>
@@ -142,7 +159,7 @@
             <path d="M3 8 a5 5 0 1 1 1.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>
             <path d="M3 4 V8 H7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
           </svg>
-          Auf Standard zurücksetzen
+          Alles zurücksetzen (Vorlage + Sprache)
         </button>
       </div>
       <div id="settings-saved" class="hint settings-saved">Gespeichert ✓</div>

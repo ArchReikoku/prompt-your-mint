@@ -58,15 +58,16 @@ const TEMPLATE_VERSION = 5;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
-  'ce8dd741',   // v1: original "Universal formulas" template
-  '02ab9e72',   // v2: solutions first
-  'a28425a0',   // v3: + mintsh.de input commands
-  'ba7da6c1',   // v4: answers per Box N
+  'ea7f8d2d',   // v1: original "Universal formulas" template
+  '08366ef4',   // v2: solutions first
+  '6ba02a60',   // v3: + mintsh.de input commands
+  'e0f64821',   // v4: answers per Box N
 ];
 
-// FNV-1a fingerprint of a template (line endings and outer whitespace ignored)
+// FNV-1a fingerprint of a template. All whitespace is ignored, so an old default
+// where only spaces or line breaks were touched still counts as unedited.
 function templateHash(s) {
-  s = s.replace(/\r\n/g, '\n').trim();
+  s = s.replace(/\s+/g, ' ').trim();
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, '0');
@@ -76,9 +77,13 @@ function templateHash(s) {
 // The template is only stored when the user customized it, so default updates
 // reach everyone else automatically. templateBase: the default version a custom
 // template was written for; below TEMPLATE_VERSION a notice is shown until reset.
-const settings = { template: DEFAULT_TEMPLATE, language: DEFAULT_LANGUAGE, templateBase: TEMPLATE_VERSION };
-const templateOutdated = () =>
-  settings.template !== DEFAULT_TEMPLATE && settings.templateBase < TEMPLATE_VERSION;
+// backup: the own template that "Standardvorlage laden" replaced ({ template, base }),
+// so it can be restored.
+const settings = {
+  template: DEFAULT_TEMPLATE, language: DEFAULT_LANGUAGE, templateBase: TEMPLATE_VERSION, backup: null,
+};
+const isDefaultTemplate = () => templateHash(settings.template) === templateHash(DEFAULT_TEMPLATE);
+const templateOutdated = () => !isDefaultTemplate() && settings.templateBase < TEMPLATE_VERSION;
 
 // Builds the exercise body that the user sees in the preview box (no rules)
 function buildExerciseBody(title, exercises) {
@@ -151,8 +156,11 @@ async function getCurrentTab() {
 // ── Settings persistence ──
 async function loadSettings() {
   try {
-    const stored = await chrome.storage.local.get(['pym_template', 'pym_template_version', 'pym_language']);
+    const stored = await chrome.storage.local.get(
+      ['pym_template', 'pym_template_version', 'pym_template_backup', 'pym_language']);
     if (typeof stored.pym_language === 'string') settings.language = stored.pym_language;
+    const b = stored.pym_template_backup;
+    if (b && typeof b.template === 'string') settings.backup = { template: b.template, base: b.base || 0 };
 
     const tpl = stored.pym_template;
     if (typeof tpl === 'string') {
@@ -171,7 +179,9 @@ async function loadSettings() {
 function saveSettings() {
   try {
     chrome.storage.local.set({ pym_language: settings.language });
-    if (templateHash(settings.template) === templateHash(DEFAULT_TEMPLATE)) {
+    if (settings.backup) chrome.storage.local.set({ pym_template_backup: settings.backup });
+    else chrome.storage.local.remove(['pym_template_backup']);
+    if (isDefaultTemplate()) {
       chrome.storage.local.remove(['pym_template', 'pym_template_version']);
     } else {
       chrome.storage.local.set({ pym_template: settings.template, pym_template_version: settings.templateBase });
@@ -219,13 +229,49 @@ function initSettingsPanel(onChange) {
     savedTimer = setTimeout(() => savedMsg.classList.remove('show'), 1100);
   }
 
-  // "New default template available" notice (settings view + dot on the gear)
-  const notice = document.getElementById('tpl-outdated');
+  // Template status line, "new default" notice (+ dot on the gear) and the
+  // "Standardvorlage laden" / "Wiederherstellen" buttons
+  const notice     = document.getElementById('tpl-outdated');
+  const statusEl   = document.getElementById('tpl-status');
+  const loadDefBtn = document.getElementById('load-default-btn');
+  const restoreBtn = document.getElementById('restore-tpl-btn');
   function updateNotice() {
-    const outdated = templateOutdated();
+    const outdated  = templateOutdated();
+    const isDefault = isDefaultTemplate();
     notice.classList.toggle('hidden', !outdated);
     gear.classList.toggle('has-notice', outdated);
+    statusEl.textContent = isDefault
+      ? `Du nutzt die aktuelle Standardvorlage (Version ${TEMPLATE_VERSION}). Änderungen im Feld werden als eigene Vorlage gespeichert.`
+      : outdated
+        ? 'Du nutzt eine eigene Vorlage – es gibt eine neuere Standardvorlage.'
+        : 'Du nutzt eine eigene Vorlage.';
+    statusEl.classList.toggle('is-custom', !isDefault);
+    loadDefBtn.disabled = isDefault;
+    const canRestore = settings.backup && settings.backup.template !== settings.template;
+    restoreBtn.classList.toggle('hidden', !canRestore);
   }
+
+  // Put a template into the editor and save it
+  function setTemplate(template, base) {
+    settings.template = template;
+    settings.templateBase = base;
+    tplInput.value = template;
+    renderHighlights();
+    tplInput.scrollTop = 0;
+    saveSettings(); flashSaved(); onChange(); updateNotice();
+  }
+
+  // Load the current default; an own template is kept as backup for "Wiederherstellen"
+  loadDefBtn.addEventListener('click', () => {
+    if (!isDefaultTemplate()) settings.backup = { template: settings.template, base: settings.templateBase };
+    setTemplate(DEFAULT_TEMPLATE, TEMPLATE_VERSION);
+  });
+  restoreBtn.addEventListener('click', () => {
+    if (!settings.backup) return;
+    const { template, base } = settings.backup;
+    settings.backup = isDefaultTemplate() ? null : { template: settings.template, base: settings.templateBase };
+    setTemplate(template, base);
+  });
 
   // Reflect current settings into the controls
   langSel.value  = settings.language;
@@ -255,14 +301,12 @@ function initSettingsPanel(onChange) {
   });
   tplInput.addEventListener('scroll', syncScroll);
 
+  // Everything back to default (template + language); an own template is backed up too
   resetBtn.addEventListener('click', () => {
-    settings.template = DEFAULT_TEMPLATE;
-    settings.templateBase = TEMPLATE_VERSION;
+    if (!isDefaultTemplate()) settings.backup = { template: settings.template, base: settings.templateBase };
     settings.language = DEFAULT_LANGUAGE;
-    tplInput.value = DEFAULT_TEMPLATE;
     langSel.value  = DEFAULT_LANGUAGE;
-    renderHighlights();
-    saveSettings(); flashSaved(); onChange(); updateNotice();
+    setTemplate(DEFAULT_TEMPLATE, TEMPLATE_VERSION);
   });
 }
 

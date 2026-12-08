@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PromptYourMint",
-  "version": "1.5",
+  "version": "1.6",
   "description": "Extracts math exercises from mintsh.de and formats them into Claude-ready prompts.",
   "icons": {
     "16": "icons/icon16.png",

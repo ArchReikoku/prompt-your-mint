@@ -420,6 +420,19 @@ body {
 
 .settings-actions { justify-content: flex-start; }
 
+/* Template status + "Standardvorlage laden" / "Wiederherstellen" */
+.tpl-status {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mint-deep);
+}
+.tpl-status.is-custom { color: var(--ink); font-weight: 700; }
+.tpl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tpl-actions .btn-secondary { padding: 7px 10px; }
+.tpl-actions svg { margin-right: 5px; }
+.btn-secondary:disabled { opacity: 0.5; cursor: default; background: #fff; border-color: var(--grid-bold); }
+
 .settings-saved {
   color: var(--mint-deep);
   font-weight: 700;
