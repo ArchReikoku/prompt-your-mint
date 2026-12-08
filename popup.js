@@ -14,6 +14,7 @@ const DEFAULT_TEMPLATE = `# Task: Solve a MINT.SH exercise — solutions first
    - If a question has several Fragen, prefix the box with the Frage, e.g. **Frage 2, Box 1:**
    - Give numeric results with the precision the exercise expects (default: 3 decimal places), with a decimal point (.) because the input boxes expect it.
    - No explanations in this section — only the answers.
+   - Boxes marked "(eingegeben: …)", "(gewählt: …)" or "← gewählt" show what the student already entered. Check each one: if correct, add ✓; if wrong, add ✗ and the correct answer. Never reuse a wrong entered value for later boxes — always compute with the correct value.
 
 2. **## Rechenweg** — the solution path step by step, in the same order as the Lösungen:
    - One short step per box (name it "Box N"): what is computed, the formula with the given numbers inserted, the result.
@@ -53,13 +54,14 @@ const DEFAULT_LANGUAGE = 'German';
 
 // Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
 // templateHash() to LEGACY_DEFAULT_HASHES.
-const TEMPLATE_VERSION = 4;
+const TEMPLATE_VERSION = 5;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
   'ce8dd741',   // v1: original "Universal formulas" template
   '02ab9e72',   // v2: solutions first
   'a28425a0',   // v3: + mintsh.de input commands
+  'ba7da6c1',   // v4: answers per Box N
 ];
 
 // FNV-1a fingerprint of a template (line endings and outer whitespace ignored)

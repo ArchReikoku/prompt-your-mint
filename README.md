@@ -103,6 +103,11 @@ Each question on the page (Moodle `.que`) becomes one entry — also questions w
 | Radio buttons / checkboxes | `[Box N – Einfachauswahl]` / `[Box N – Mehrfachauswahl …]` with the options listed in place; inline inside formula tables |
 | Tables | One line per row, cells separated by `\|` |
 | Matrix input grids | `[Box N – Matrix n×m]` with one placeholder per cell |
+| Answers already entered | Kept: `[Box N: ___ (eingegeben: 2.19)]`, `(gewählt: …)` for dropdowns, `← gewählt` for ticked options, values in matrix cells — the AI checks them (✓ / ✗) |
+
+**Aufgabe vs. Gefragt:** everything before the first answer box is the exercise text;
+the prompt for that first box (on the same line or the line directly above) and
+everything after it is what is asked.
 | JSXGraph interactive graphs | Decoded from the iframe `srcdoc` — lines, points, colors, input bindings |
 | Static STACK plot images | Decoded from alt-text — function list with legend labels and axis ranges |
 | "Diese Felder bitte ignorieren" blocks | Automatically suppressed |
@@ -129,7 +134,7 @@ By default, every copied/saved prompt follows this format (fully editable in ⚙
 
 The AI is instructed to respond with:
 
-- **## Lösungen** — the answer for every `Box N`, ready to type in, no explanation
+- **## Lösungen** — the answer for every `Box N`, ready to type in, no explanation; answers you already entered are marked ✓ or ✗ (with the correct value)
 - **## Rechenweg** — one short step per box: formula with numbers inserted, result, 1–2 sentences why
 - **## Benötigte Formeln** — the general formulas for this exercise type
 - LaTeX for all numbers and formulas; mintsh.de input commands (`Phi(c)`, `QT(p, m)`, …) for distribution values

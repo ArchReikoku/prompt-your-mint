@@ -203,7 +203,10 @@ function extractQuestion(root) {
   // 5. Give every remaining answer box its number ([Box N …])
   numberBoxes(clone);
 
-  // 6. Matrix input tables → one box with a grid of placeholders
+  // Answers the student already entered (the clone keeps values / selections)
+  const filled = v => (v ?? '').replace(/\s+/g, ' ').trim();
+
+  // 6. Matrix input tables → one box with a grid of placeholders / entered values
   clone.querySelectorAll('table.matrixtable').forEach(table => {
     const grid = Array.from(table.querySelectorAll('tr'))
       .map(tr => Array.from(tr.querySelectorAll('input')))
@@ -211,16 +214,20 @@ function extractQuestion(root) {
     if (!grid.length) return;
     const box  = grid[0][0].dataset.pymBox;
     const cols = Math.max(...grid.map(r => r.length));
-    const rows = grid.map((row, r) => `Zeile ${r + 1}: ` + row.map(() => '___').join('  ')).join('\n');
+    const cells = grid.flat();
+    const nFilled = cells.filter(i => filled(i.value)).length;
+    const state = nFilled === 0 ? '' : nFilled === cells.length ? ', eingegeben' : ', teilweise eingegeben';
+    const rows = grid.map((row, r) =>
+      `Zeile ${r + 1}: ` + row.map(i => filled(i.value) || '___').join('  ')).join('\n');
     const target = table.closest('.matrixnobrackets') || table;
     target.replaceWith(document.createTextNode(
-      `\n[Box ${box} – Matrix ${grid.length}×${cols}]\n${rows}\n`
+      `\n[Box ${box} – Matrix ${grid.length}×${cols}${state}]\n${rows}\n`
     ));
   });
 
   // 7. Radio / checkbox groups. Inside a table cell they are part of a formula
   //    row (e.g. "H0: [μ|σ²] [≤|≥] [μ0] mit … = ___") → inline; otherwise a list
-  //    in place of the options.
+  //    in place of the options. Chosen options are marked.
   const groups = new Map();
   clone.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
     const box = input.dataset.pymBox;
@@ -228,18 +235,23 @@ function extractQuestion(root) {
     groups.get(box).push(input);
   });
   groups.forEach((inputs, box) => {
-    const opts = inputs.map(i => normalizeLatex(optionLabel(i, clone))).filter(t => t);
+    const opts = inputs
+      .map(i => ({ text: normalizeLatex(optionLabel(i, clone)), chosen: i.checked }))
+      .filter(o => o.text);
+    const chosen = opts.filter(o => o.chosen).map(o => o.text);
     const multi = inputs[0].type === 'checkbox';
     const holder = inputs[0].closest('.answer');
     const holderOk = holder && inputs.every(i => holder.contains(i));
 
     if (inputs[0].closest('td')) {
-      const text = ` [Box ${box} – Auswahl: ${opts.join(' | ')}] `;
+      const sel = chosen.length ? ` (gewählt: ${chosen.join(', ')})` : '';
+      const text = ` [Box ${box} – Auswahl: ${opts.map(o => o.text).join(' | ')}${sel}] `;
       (holderOk ? holder : inputs[0].closest('td')).replaceWith(document.createTextNode(text));
       return;
     }
     const kind = multi ? 'Mehrfachauswahl, alle richtigen ankreuzen' : 'Einfachauswahl';
-    const text = `\n[Box ${box} – ${kind}]\n` + opts.map(o => `- ${o}`).join('\n') + '\n';
+    const text = `\n[Box ${box} – ${kind}]\n`
+      + opts.map(o => `- ${o.text}${o.chosen ? ' ← gewählt' : ''}`).join('\n') + '\n';
     if (holderOk) { holder.replaceWith(document.createTextNode(text)); return; }
     inputs.forEach((input, i) => {
       const wrapper = input.parentElement && input.parentElement !== clone ? input.parentElement : input;
@@ -248,15 +260,20 @@ function extractQuestion(root) {
     });
   });
 
-  // 8. Dropdowns → inline choice
+  // 8. Dropdowns → inline choice (+ the chosen option, if any)
   clone.querySelectorAll('select').forEach(sel => {
     const opts = Array.from(sel.options).map(o => o.text.trim()).filter(t => t);
-    sel.replaceWith(document.createTextNode(` [Box ${sel.dataset.pymBox} – Auswahl: ${opts.join(' | ')}] `));
+    const cur = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+    const chosen = cur && cur.value !== '' ? cur.text.trim() : '';
+    const note = chosen ? ` (gewählt: ${chosen})` : '';
+    sel.replaceWith(document.createTextNode(` [Box ${sel.dataset.pymBox} – Auswahl: ${opts.join(' | ')}${note}] `));
   });
 
-  // 9. Remaining text inputs / text areas → placeholder
+  // 9. Remaining text inputs / text areas → placeholder (+ the entered value)
   clone.querySelectorAll('input, textarea').forEach(input => {
-    input.replaceWith(document.createTextNode(` [Box ${input.dataset.pymBox}: ___] `));
+    const v = filled(input.value);
+    const note = v ? ` (eingegeben: ${v})` : '';
+    input.replaceWith(document.createTextNode(` [Box ${input.dataset.pymBox}: ___${note}] `));
   });
 
   // 10. Walk DOM → text with proper line breaks
@@ -268,24 +285,21 @@ function extractQuestion(root) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
-  // 11. Split exercise body vs "what is asked"
+  // 11. Split exercise body vs "what is asked" by structure: the exercise is the
+  //     text before the first answer box. The prompt for that box ("Welche Art von
+  //     Test …?") belongs to the questions — it is either on the box's own line or
+  //     the text line directly above it.
   const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-  const askedKeywords = [
-    'berechnen', 'bestimmen', 'geben sie an', 'geben sie', 'ermitteln',
-    'zeigen sie', 'lösen', 'stellen sie', 'gib an', 'schreiben sie',
-    'falls die vektoren', 'falls die', 'interpretieren sie'
-  ];
+  const first = lines.findIndex(l => /\[Box \d+/.test(l));
+  let start = first < 0 ? lines.length : first;   // no boxes → all text is the exercise
+  if (first > 0) {
+    const textBeforeBox = lines[first].slice(0, lines[first].search(/\[Box \d+/)).trim();
+    const prev = lines[first - 1];
+    if (!textBeforeBox && !prev.startsWith('[') && !prev.startsWith('- ')) start = first - 1;
+  }
 
-  let exerciseLines = [], askedLines = [], inAsked = false;
-  lines.forEach(line => {
-    const lower = line.toLowerCase();
-    // A line ending in "?" (e.g. "Welche Art von Test …?") also starts the questions
-    if (!inAsked && (askedKeywords.some(k => lower.includes(k)) || /\?\s*$/.test(line))) inAsked = true;
-    (inAsked ? askedLines : exerciseLines).push(line);
-  });
-
-  const exercise = exerciseLines.join('\n').trim();
-  const asked    = askedLines.join('\n').trim();
+  const exercise = lines.slice(0, start).join('\n').trim();
+  const asked    = lines.slice(start).join('\n').trim();
   if (!exercise && !asked) return null;
   return { exercise, asked };
 }

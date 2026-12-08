@@ -1,0 +1,21 @@
+meta: {"course":"10. Übung (Hypothesentests)","qno":"3"}
+
+===== 1 | Aufgabe =====
+Ein Würfel wird $n=60$-mal geworfen, dabei fällt $15$-mal eine Sechs.
+Die Hochschule vermutet, dass der Würfel gezinkt ist. Um das zu bestimmen, wird ein Test durchgeführt.
+----- Gefragt -----
+Welche Art von Test ist geeignet?
+[Box 1 – Auswahl: zweiseitiger | rechtsseitiger (gewählt: rechtsseitiger)]
+[Box 2 – Auswahl: ≤ | ≥] | [Box 3: ___ (eingegeben: 1/6)]
+Prüfwert: [Box 4: ___ (eingegeben: 2.19)]
+Kritischer Wert: [Box 5: ___]
+Wird die Nullhypothese abgelehnt?
+[Box 6 – Einfachauswahl]
+- ja ← gewählt
+- nein
+Welche Annahmen werden benötigt?
+[Box 7 – Mehrfachauswahl, alle richtigen ankreuzen]
+- unabhängige Würfe ← gewählt
+- bekannte Varianz
+[Box 8 – Matrix 1×2, teilweise eingegeben]
+Zeile 1: 10 ___

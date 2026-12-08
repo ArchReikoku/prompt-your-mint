@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>fixture</title></head>
+<body>
+<h1 class="h2 mb-0">10. Übung (Hypothesentests)</h1>
+<!-- STACK question where the student already answered some boxes: entered values,
+     a chosen dropdown option, a chosen radio option, a ticked checkbox and a
+     partially filled matrix must show up; empty / unchanged boxes must not -->
+<form id="responseform"><div>
+<div id="question-5-1" class="que stack immediatefeedback complete">
+  <div class="info"><h3 class="no">Frage <span class="qno">3</span></h3></div>
+  <div class="content"><div class="formulation clearfix">
+    <span class="filter_mathjaxloader_equation">
+      <p>Ein Würfel wird <span class="nolink"><script type="math/tex">n=60</script></span>-mal geworfen, dabei fällt <span class="nolink"><script type="math/tex">15</script></span>-mal eine Sechs.</p>
+      <!-- "bestimmen" here made the old keyword split start the questions too early -->
+      <p>Die Hochschule vermutet, dass der Würfel gezinkt ist. Um das zu bestimmen, wird ein Test durchgeführt.</p>
+      <p>Welche Art von Test ist geeignet?</p>
+      <p><select name="q5:1_ans1"><option value="">&nbsp;</option><option value="1">zweiseitiger</option><option value="2" selected="selected">rechtsseitiger</option></select></p>
+      <table><tbody><tr>
+        <td><select name="q5:1_ans2"><option selected="selected" value="1"> </option><option value="2">&le;</option><option value="3">&ge;</option></select></td>
+        <td><input type="text" name="q5:1_ans3" value="1/6" /></td>
+      </tr></tbody></table>
+      <p>Prüfwert: <input type="text" name="q5:1_ans4" value=" 2.19 " /></p>
+      <p>Kritischer Wert: <input type="text" name="q5:1_ans5" value="" /></p>
+      <p>Wird die Nullhypothese abgelehnt?</p>
+      <div class="answer">
+        <div class="option"><input type="radio" name="q5:1_ans6" value="1" id="q5:1_ans6_1" checked="checked" /><label for="q5:1_ans6_1">ja</label></div>
+        <div class="option"><input type="radio" name="q5:1_ans6" value="2" id="q5:1_ans6_2" /><label for="q5:1_ans6_2">nein</label></div>
+      </div>
+      <p>Welche Annahmen werden benötigt?</p>
+      <div class="answer">
+        <div class="option"><input type="checkbox" name="q5:1_ans7_1" id="q5:1_ans7_1" checked="checked" /><label for="q5:1_ans7_1">unabhängige Würfe</label></div>
+        <div class="option"><input type="checkbox" name="q5:1_ans7_2" id="q5:1_ans7_2" /><label for="q5:1_ans7_2">bekannte Varianz</label></div>
+      </div>
+      <div class="matrixnobrackets"><table class="matrixtable" id="q5:1_ans8_container"><tbody>
+        <tr><td><input type="text" name="q5:1_ans8_sub_0_0" value="10" data-stack-input-type="matrix" /></td><td><input type="text" name="q5:1_ans8_sub_0_1" value="" data-stack-input-type="matrix" /></td></tr>
+      </tbody></table></div>
+    </span>
+  </div></div>
+</div>
+</div></form>
+</body></html>
