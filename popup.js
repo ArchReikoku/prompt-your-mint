@@ -22,11 +22,13 @@ At the very top, before any explanation. Every answer field in the exercise is m
 |---|---|---|
 | 1 | linksseitiger | Art des Tests |
 | 2 | $\\mu_0$ | Vergleichswert |
-| 3 | \`2.191\` | Prüfwert $t$ |
-| 4 | \`QT(0.88, 24)\` | kritischer Wert, $\\approx 1.211$ |
+| 3 | \`50.8\` | Vergleichswert $\\mu_0$ |
+| 4 | \`(55.4-50.8)/7.6*sqrt(14)\` | Prüfwert $t \\approx 2.265$ |
+| 5 | \`QT(0.88, 24)\` | kritischer Wert, $\\approx 1.211$ |
 
 - **Eintragen** = the correct answer for the box, nothing else in that cell. Only what the student actually TYPES goes in code formatting; everything that is selected is shown normally:
-  - typed number: as code, with a decimal point (.) and the precision the exercise asks for (default: 3 decimal places), e.g. \`2.191\`
+  - typed value that is simply given in the exercise: the number as code, with a decimal point (.), e.g. \`50.8\`
+  - typed value that has to be COMPUTED: do NOT give the rounded result. Give the calculation as one input expression that the box evaluates itself, with the numbers from the exercise inserted, e.g. \`(55.4-50.8)/7.6*sqrt(14)\`. The student always types answers this way. Syntax: + - * / ^, brackets (), sqrt(…), decimal point (.), and the mintsh.de commands below (e.g. \`1-Phi(1.5)\`, \`QT(0.99, 13)\`). Use the exact values from the exercise, not rounded intermediate results. If it needs the result of an earlier box, insert that box's expression in brackets (or its value with at least 4 decimal places if the expression would get very long). Put the approximate result in "Was ist das?" (e.g. "Prüfwert $t \\approx 2.265$"), so the student can compare it with what the box shows.
   - typed value of the normal, T, chi-square or binomial distribution: the mintsh.de command (see below) as code, its approximate value in "Was ist das?"
   - dropdown / single choice with a word or phrase: the exact option text as plain text (no code)
   - dropdown / single choice with a symbol, formula or sign (e.g. $\\mu$, $\\mu_0$, $=$, $\\le$, $\\sigma^2$): always rendered LaTeX $…$, NEVER as code and never as raw LaTeX source
@@ -79,7 +81,7 @@ const DEFAULT_LANGUAGE = 'German';
 
 // Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
 // templateHash() to LEGACY_DEFAULT_HASHES.
-const TEMPLATE_VERSION = 8;
+const TEMPLATE_VERSION = 9;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
@@ -90,6 +92,7 @@ const LEGACY_DEFAULT_HASHES = [
   'fa104722',   // v5: + check entered answers
   '0a31a889',   // v6: input table, what and why per step
   'd822c53d',   // v7: + title line Test N – Aufgabe M
+  '5846465e',   // v8: selected symbols in LaTeX
 ];
 
 // FNV-1a fingerprint of a template. All whitespace is ignored, so an old default
