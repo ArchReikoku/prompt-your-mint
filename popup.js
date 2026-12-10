@@ -20,16 +20,18 @@ At the very top, before any explanation. Every answer field in the exercise is m
 
 | Box | Eintragen | Was ist das? |
 |---|---|---|
-| 1 | \`linksseitiger\` | Art des Tests |
-| 2 | \`2.191\` | Prüfwert $t$ |
-| 3 | \`QT(0.88, 24)\` | kritischer Wert, $\\approx 1.211$ |
+| 1 | linksseitiger | Art des Tests |
+| 2 | $\\mu_0$ | Vergleichswert |
+| 3 | \`2.191\` | Prüfwert $t$ |
+| 4 | \`QT(0.88, 24)\` | kritischer Wert, $\\approx 1.211$ |
 
-- **Eintragen** = exactly what the student types or selects, as code, nothing else in that cell:
-  - numbers with a decimal point (.) and the precision the exercise asks for (default: 3 decimal places)
-  - dropdown / single choice: the exact option text
-  - multiple choice (Mehrfachauswahl): ALL correct options, separated by " + "
+- **Eintragen** = the correct answer for the box, nothing else in that cell. Only what the student actually TYPES goes in code formatting; everything that is selected is shown normally:
+  - typed number: as code, with a decimal point (.) and the precision the exercise asks for (default: 3 decimal places), e.g. \`2.191\`
+  - typed value of the normal, T, chi-square or binomial distribution: the mintsh.de command (see below) as code, its approximate value in "Was ist das?"
+  - dropdown / single choice with a word or phrase: the exact option text as plain text (no code)
+  - dropdown / single choice with a symbol, formula or sign (e.g. $\\mu$, $\\mu_0$, $=$, $\\le$, $\\sigma^2$): always rendered LaTeX $…$, NEVER as code and never as raw LaTeX source
+  - multiple choice (Mehrfachauswahl): ALL correct options, separated by " + ", formatted by the same rules
   - matrix: write "siehe unten" and give the matrix in LaTeX directly below the table
-  - a value of the normal, T, chi-square or binomial distribution: the mintsh.de command (see below), and its approximate value in "Was ist das?"
 - **Was ist das?** = 2–6 words naming the value (use the page's label if there is one). No calculation here.
 - Several Fragen: one table per Frage, headed **Frage N**.
 - Boxes marked "(eingegeben: …)", "(gewählt: …)" or "← gewählt" show what the student already entered. Then add a column **Check**: ✓ if it is correct, ✗ and the entered value if it is wrong. The Eintragen cell always holds the correct answer. Never reuse a wrong entered value for later boxes.
@@ -66,7 +68,7 @@ The input boxes accept these commands instead of table values (exact spelling!):
 All commands work with LEFT-cumulative probabilities. For a right-sided critical value use $p = 1 - \\alpha$, for a left-sided one $p = \\alpha$, for two-sided $p = \\alpha/2$ and $p = 1 - \\alpha/2$.
 
 ## Form
-- In the explanations, write all numbers, variables and formulas in LaTeX: inline $…$, important formulas as $$…$$ (e.g. $n = 25$, $\\alpha = 0{,}12$, \\frac, \\sqrt, \\bar{x}, \\mu_0, \\le, \\neq, \\cdot). Only exception: the Eintragen column shows exactly what to type, as code.
+- In the explanations, write all numbers, variables and formulas in LaTeX: inline $…$, important formulas as $$…$$ (e.g. $n = 25$, $\\alpha = 0{,}12$, \\frac, \\sqrt, \\bar{x}, \\mu_0, \\le, \\neq, \\cdot). Only exception: typed numbers and mintsh.de commands in the Eintragen column, as code. Symbols and formulas are always rendered LaTeX, never code.
 - Simple language and short sentences. Explain a technical term briefly the first time it appears.
 - No introduction, no repetition of the exercise, no closing remarks.
 - Output language: [SPRACHE].
@@ -77,7 +79,7 @@ const DEFAULT_LANGUAGE = 'German';
 
 // Bump whenever DEFAULT_TEMPLATE changes, and add the old default's
 // templateHash() to LEGACY_DEFAULT_HASHES.
-const TEMPLATE_VERSION = 7;
+const TEMPLATE_VERSION = 8;
 // Fingerprints of earlier default templates. A stored template that matches one of
 // these was never edited by the user, so it is dropped and the current default is used.
 const LEGACY_DEFAULT_HASHES = [
@@ -87,6 +89,7 @@ const LEGACY_DEFAULT_HASHES = [
   'e0f64821',   // v4: answers per Box N
   'fa104722',   // v5: + check entered answers
   '0a31a889',   // v6: input table, what and why per step
+  'd822c53d',   // v7: + title line Test N – Aufgabe M
 ];
 
 // FNV-1a fingerprint of a template. All whitespace is ignored, so an old default

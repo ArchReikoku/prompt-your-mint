@@ -142,7 +142,7 @@ By default, every copied/saved prompt follows this format (fully editable in ⚙
 The AI is instructed to respond with:
 
 - **Title line** — `# Test 10 – Aufgabe 2 · Hypothesentest`, so you find the chat again in the chat list
-- **## Eintragen** — a table right below: `Box | Eintragen | Was ist das?`. The Eintragen column holds exactly what you type or select (as code, decimal point, mintsh.de commands like `QT(0.88, 24)`); answers you already entered get a ✓ / ✗ check column
+- **## Eintragen** — a table right below: `Box | Eintragen | Was ist das?`. The Eintragen column holds the answer: numbers and mintsh.de commands you type as code (`2.191`, `QT(0.88, 24)`), symbols you select in LaTeX ($\mu_0$), words as plain text; answers you already entered get a ✓ / ✗ check column
 - **## Worum geht's?** — 2–4 sentences: what the exercise is about and the idea behind the method
 - **## Schritt für Schritt** — per box: **Was** is computed, **Warum** (the reasoning), **Rechnung** (formula → numbers inserted → result)
 - **## Formeln & Merke** — the general formulas with what the symbols mean, plus 1–3 tips for similar exercises
